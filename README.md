@@ -1,6 +1,6 @@
-# Alambique
+# Quimica
 
-Laboratórios interativos de química e engenharia química que rodam no navegador, sem instalar nada.
+Coisas de Engenharia Química
 
 **Abrir o site:** https://gamaa185.github.io/Quimica/
 
