@@ -72,7 +72,7 @@ function tick(t) {
   const vivo = drag || alvoR; if (vivo) regula(bruto);
   const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2), w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d));
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; k = 0; ss = Math.min(1, Math.sqrt(2.2e6 / (w * h))); }
-  let andou = false; if (S.modo === 1 && mol && !parado) { tempo += dt; if (tempo > 16) { tempo = Math.min(tempo - 16, 16); mol.passo(); andou = true; } }
+  let andou = false; if (S.modo === 1 && mol && !parado) { tempo = Math.min(tempo + dt, 34); for (; tempo > 16; tempo -= 16.6) { mol.passo(); andou = true; } }
   const N = flo ? 200 : 1; if (vivo || k < N) { const e = vivo ? rs : ss; alvo(Math.max(2, Math.round(w * e)), Math.max(2, Math.round(h * e))); if (!vivo && k > 3 && k < 9 && bruto > 150 && bruto < 3000 && ss > 0.3) { ss *= 0.75; return; } desenhar(vivo || !flo ? 0 : 1); k++; } else if (andou) mostra();
 }
 
@@ -85,15 +85,19 @@ function calcular() {
 function moleculas() { mol = new Moleculas(S.f, phi, S.casca, 3600); k = Math.max(k, 0); }
 const delta = () => Math.sqrt(S.De / S.k) * 1e3; // mm
 function regime() {
-  const base = phi < 0.3 ? 'A difusão dá conta: a pastilha inteira trabalha.' : phi < 3 ? 'Difusão e reação disputam: o miolo recebe menos reagente.' : `Quem manda é a difusão: só trabalha uma camada de uns ${curto(sig(delta()))} mm a partir da superfície.`;
+  const d = delta(), fina = S.casca < 1 && S.casca * S.R < d, base = phi < 0.3 ? (S.casca < 1 ? 'A difusão dá conta: o reagente chega a toda parte.' : 'A difusão dá conta: a pastilha inteira trabalha.')
+    : fina ? 'A casca é tão fina que todo o metal dela trabalha.'
+    : phi < 3 ? 'Difusão e reação disputam: o miolo recebe menos reagente.' : `Quem manda é a difusão: quase tudo reage nos primeiros ${curto(sig(2 * d))} mm a partir da superfície.`;
   return S.casca < 1 ? `${base} Com ${pc(sol.metal)} do metal, a casca mantém ${pc(sol.producao / cheia.producao)} da produção da pastilha cheia.` : base;
 }
 function mostrar() {
   const f = FORMAS[S.f], jogo = S.tab === 'jogo', oc = secreto();
   $('nm').textContent = f.nome; $('desc').innerHTML = `${f.medida} de ${curto(S.R)} mm<br>k = ${curto(S.k)} s⁻¹<br>D<sub>e</sub> = ${pot(S.De)} m²/s`;
-  $('eta').textContent = pc(sol.eta); $('phi').textContent = phi < 10 ? fmt(phi, 2) : fmt(phi, 1); $('cen').textContent = pc(sol.centro);
+  $('eta').textContent = pc(sol.eta); $('phi').textContent = phi < 0.1 ? curto(sig(phi)) : phi < 10 ? fmt(phi, 2) : phi < 100 ? fmt(phi, 1) : fmt(phi, 0); $('cen').textContent = pc(sol.centro);
   const t = regime(); if ($('reg').textContent !== t) $('reg').textContent = t;
   $('lR').textContent = f.medida; $('oR').textContent = curto(S.R) + ' mm'; $('ok').textContent = curto(S.k) + ' s⁻¹'; $('oD').textContent = pot(S.De) + ' m²/s'; $('oc').textContent = S.casca === 1 ? 'toda a pastilha' : `${curto(S.casca * 100)}% = ${curto(sig(S.casca * S.R, 3))} mm`;
+  for (const [i, o] of [['iR', 'oR'], ['ik', 'ok'], ['iD', 'oD'], ['ic', 'oc']]) $(i).setAttribute('aria-valuetext', $(o).textContent);
+  document.querySelector('.app').dataset.tab = S.tab;
   $('iR').value = paraLog(S.R, FAIXA.R); $('ik').value = paraLog(S.k, FAIXA.k); $('iD').value = paraLog(S.De, FAIXA.De); $('ic').value = S.casca * 100;
   $('leg').innerHTML = (S.modo ? '<span><i class="p" style="background:var(--pos)"></i>reagente</span><span><i class="p" style="background:var(--neg)"></i>produto</span>' : oc ? '' : '<span>sem reagente<i class="g"></i>cheio</span>') + '<span><i class="p m"></i>metal ativo</span>';
   document.querySelectorAll('#formas button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === S.f)); document.querySelectorAll('#modos button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.v === S.modo));
@@ -106,20 +110,21 @@ function atualizar() { calcular(); mostrar(); }
 
 /* ---------- Gráficos ---------- */
 function perfil() {
-  const el = $('perfil'), w = el.clientWidth || 340, h = 176, L = 40, R = w - 8, T = 10, B = h - 36, X = (s) => L + (R - L) * s, Y = (c) => B - (B - T) * c, a = 1 - S.casca;
+  const el = $('perfil'), w = el.clientWidth || 340, h = 160, L = 40, R = w - 8, T = 10, B = h - 22, X = (s) => L + (R - L) * s, Y = (c) => B - (B - T) * c, a = 1 - S.casca;
   const curva = (z) => { let p = ''; for (let i = 0; i <= 160; i++) p += `${i ? 'L' : 'M'}${X(i / 160).toFixed(1)} ${Y(z.em(i / 160)).toFixed(1)}`; return p; };
   let s = `<rect x="${X(a)}" y="${T}" width="${X(1) - X(a)}" height="${B - T}" fill="var(--ink)" opacity=".09"/>`;
   for (const c of [0, 0.5, 1]) s += `<line x1="${L}" x2="${R}" y1="${Y(c)}" y2="${Y(c)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(c) + 5}" text-anchor="end">${c * 100}%</text>`;
   if (S.casca < 1) s += `<path d="${curva(cheia)}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="4 4"/>`;
-  s += `<path d="${curva(sol)}" fill="none" stroke="var(--pos)" stroke-width="3"/><text x="${L}" y="${h - 18}">centro</text><text x="${R}" y="${h - 18}" text-anchor="end">superfície, ${curto(S.R)} mm</text><text x="${(X(a) + X(1)) / 2}" y="${h - 2}" text-anchor="middle">${S.casca < 0.3 ? '' : 'faixa cinza: onde há metal'}</text>`;
+  s += `<path d="${curva(sol)}" fill="none" stroke="var(--pos)" stroke-width="3"/><text x="${L}" y="${h - 4}">centro</text><text x="${R}" y="${h - 4}" text-anchor="end">superfície, ${curto(S.R)} mm</text>`;
   el.setAttribute('viewBox', `0 0 ${w} ${h}`); el.innerHTML = s;
+  $('pn').textContent = S.casca < 1 ? 'Faixa cinza: onde há metal. Tracejado: a mesma pastilha com metal em toda parte.' : '';
 }
-const CURVAS = Object.fromEntries(Object.keys(FORMAS).map((f) => [f, Array.from({ length: 121 }, (_, i) => { const p = 0.05 * 1000 ** (i / 120); return [p, etaExata(f, p)]; })]));
+const CURVAS = Object.fromEntries(Object.keys(FORMAS).map((f) => [f, Array.from({ length: 121 }, (_, i) => { const p = 0.05 * 1e4 ** (i / 120); return [p, etaExata(f, p)]; })]));
 function curvaEta() {
   const el = $('geta'), w = el.clientWidth || 340, h = 196, L = 48, R = w - 10, T = 10, B = h - 38, lim = (v, a, b) => Math.max(a, Math.min(b, v));
-  const X = (p) => L + (R - L) * Math.log10(lim(p, 0.05, 50) / 0.05) / 3, Y = (e) => T + (B - T) * Math.log10(1 / lim(e, 0.02, 1)) / Math.log10(50);
-  let s = ''; for (const e of [1, 0.3, 0.1, 0.03]) s += `<line x1="${L}" x2="${R}" y1="${Y(e)}" y2="${Y(e)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(e) + 5}" text-anchor="end">${e * 100}%</text>`;
-  for (const p of [0.1, 1, 10]) s += `<text x="${X(p)}" y="${B + 17}" text-anchor="middle">${curto(p)}</text>`; s += `<text x="${(L + R) / 2}" y="${h - 3}" text-anchor="middle">φ = L·√(k/De)</text>`;
+  const X = (p) => L + (R - L) * Math.log10(lim(p, 0.05, 500) / 0.05) / 4, Y = (e) => T + (B - T) * Math.log10(1 / lim(e, 0.002, 1)) / Math.log10(500);
+  let s = ''; for (const e of [1, 0.1, 0.01]) s += `<line x1="${L}" x2="${R}" y1="${Y(e)}" y2="${Y(e)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(e) + 5}" text-anchor="end">${e * 100}%</text>`;
+  for (const p of [0.1, 1, 10, 100]) s += `<text x="${X(p)}" y="${B + 17}" text-anchor="middle">${curto(p)}</text>`; s += `<text x="${(L + R) / 2}" y="${h - 3}" text-anchor="middle">φ = L·√(k/De)</text>`;
   for (const f in FORMAS) if (f !== S.f) s += `<path d="${CURVAS[f].map(([p, e], i) => `${i ? 'L' : 'M'}${X(p).toFixed(1)} ${Y(e).toFixed(1)}`).join('')}" fill="none" stroke="var(--mute)" stroke-width="1.2"/>`;
   s += `<path d="${CURVAS[S.f].map(([p, e], i) => `${i ? 'L' : 'M'}${X(p).toFixed(1)} ${Y(e).toFixed(1)}`).join('')}" fill="none" stroke="var(--ink)" stroke-width="3"/>`;
   if (S.casca < 1) s += `<line x1="${X(phi)}" x2="${X(phi)}" y1="${Y(sol.eta)}" y2="${Y(cheia.eta)}" stroke="var(--pos)" stroke-width="2"/><circle cx="${X(phi)}" cy="${Y(sol.eta)}" r="6" fill="var(--pos)" stroke="var(--bg)" stroke-width="2"/>`;
@@ -129,7 +134,12 @@ function curvaEta() {
 }
 
 /* ---------- Roteiro: um por forma (textos em roteiros.js) ---------- */
-function topo(id) { const a = document.querySelector('aside'); a.scrollTop = Math.max(0, $(id).offsetTop - a.offsetTop - 18); }
+function topo(id) {
+  const a = document.querySelector('aside'), c = $('stage');
+  if (getComputedStyle(a).overflowY === 'visible') scrollTo(0, $(id).getBoundingClientRect().top + scrollY - c.offsetHeight - 14); // em pé: logo abaixo da cena presa
+  else { a.scrollTop = 0; if (document.documentElement.scrollHeight > innerHeight + 4) scrollTo(0, c.offsetTop); }
+}
+const foco = (e) => { e.tabIndex = -1; e.focus({ preventScroll: true }); };
 const ORDEM = Object.keys(ROTEIROS), R = { f: ORDEM[0], i: 0 };
 function passo(i, f = R.f) {
   Object.assign(R, { f, i }); const l = ROTEIROS[f], p = l[i], prox = ORDEM[ORDEM.indexOf(f) + 1];
@@ -138,7 +148,7 @@ function passo(i, f = R.f) {
   Object.assign(S, { casca: 1, modo: 0 }, p.s, { f }); pose(); atualizar(); topo('p-roteiro');
 }
 $('rp').onclick = () => { const ant = ORDEM[ORDEM.indexOf(R.f) - 1]; if (R.i) passo(R.i - 1); else if (ant) passo(ROTEIROS[ant].length - 1, ant); if ($('rp').disabled) $('rq').focus(); };
-$('rq').onclick = () => { const prox = ORDEM[ORDEM.indexOf(R.f) + 1]; if (R.i < ROTEIROS[R.f].length - 1) passo(R.i + 1); else if (prox) passo(0, prox); else ir('jogo'); };
+$('rq').onclick = () => { const prox = ORDEM[ORDEM.indexOf(R.f) + 1]; if (R.i < ROTEIROS[R.f].length - 1) passo(R.i + 1); else if (prox) passo(0, prox); else { ir('jogo'); foco($('gt')); } };
 
 /* ---------- Jogo: a casca mais econômica ---------- */
 const FASES = [
@@ -149,20 +159,20 @@ function rodada() {
   Object.assign(S, { f: p.f, R: p.R, De: p.De, k: sig(p.k * (0.65 + Math.random() * 0.9)), casca: 1, modo: 0 });
   $('gr').textContent = `Pastilha ${G.r} de ${FASES.length}`; $('gs').textContent = G.s; $('gt').textContent = `Mantenha ${pc(p.meta)} da produção com o mínimo de metal`;
   $('gx').textContent = 'O metal é caro. Escolha a espessura da casca e teste: você só vê o reagente lá dentro depois.';
-  $('ge').innerHTML = 'δ = <span class="raiz">√<span>D<sub>e</sub> / k</span></span> é a distância que o reagente penetra. Use de 1,3 a 2,2 δ, mais perto de 2 na lâmina ou se a meta for alta.';
+  $('ge').innerHTML = 'δ = <span class="raiz">√<span>D<sub>e</sub> / k</span></span> é a distância que o reagente penetra. Regra prática: casca de 1,6 δ mantém 90% da produção; 1,9 δ, 95%; 2,2 δ, 97%.';
   $('gn').textContent = 'Próxima pastilha'; pose(); atualizar(); topo('p-jogo');
 }
 $('gok').onclick = () => {
   if (G.fim) return; const m = G.p.meta, r = sol.producao / cheia.producao, otima = cascaMinima(S.f, phi, m), min = resolver(S.f, phi, otima).metal, ok = r >= m - 0.0005;
-  const pts = Math.round(ok ? 100 * Math.min(1, min / sol.metal + 0.02) : Math.max(0, 60 - 400 * (m - r))); G.fim = true; G.s += pts;
+  const pts = Math.round(ok ? 100 * Math.min(1, min / sol.metal + 0.02) : Math.max(0, Math.min(100 * min, 60 - 400 * (m - r)))); G.fim = true; G.s += pts;
   $('gs').textContent = G.s; $('gt').textContent = `+${pts} pontos: ${pc(sol.metal)} do metal, ${fmt(r * 100, 1)}% da produção`;
   $('gx').textContent = `${ok ? (pts > 97 ? 'Na medida.' : 'Bateu a meta, mas com metal sobrando.') : 'Faltou metal para a meta.'} O mínimo era uma casca de ${curto(sig(otima * S.R))} mm, com ${pc(min)} do metal. Aqui δ = ${curto(sig(delta()))} mm.` + (G.r === FASES.length ? ` Fim: ${G.s} de ${FASES.length * 100}.` : '');
   if (G.r === FASES.length) $('gn').textContent = 'Jogar de novo'; k = 0; mostrar(); $('gn').focus({ preventScroll: true }); topo('p-jogo');
 };
-$('gn').onclick = rodada;
+$('gn').onclick = () => { rodada(); $('ic').focus({ preventScroll: true }); };
 
 /* ---------- Controles ---------- */
-function pose() { const a = S.modo ? [-0.12, 0.08] : S.f === 'lamina' ? [-0.7, 0.34] : [-0.62, 0.3]; if (parado) { [yaw, pitch] = a; k = 0; } else alvoR = a; }
+function pose() { yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); const a = S.modo ? [-0.12, 0.08] : S.f === 'lamina' ? [-0.7, 0.34] : [-0.62, 0.3]; if (parado) { [yaw, pitch] = a; k = 0; } else alvoR = a; }
 const guardado = {};
 function ir(t) {
   if (t === S.tab) return; guardado[S.tab] = { ...S, fim: G.fim }; const g = guardado[t]; S.tab = t; G.fim = true;

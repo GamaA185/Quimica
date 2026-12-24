@@ -30,10 +30,10 @@ test('as três formas diferem no máximo 14,1% com o mesmo φ', () => {
 
 test('moléculas ao acaso reproduzem o perfil', () => {
   let s = 7; const rnd = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  for (const f in FORMAS) {
-    const m = new Moleculas(f, 1, 1, 2000, rnd), h = Array(10).fill(0), v = Array(10).fill(0), c = resolver(f, 1);
-    for (let i = 0; i < 260; i++) { m.passo(); if (i > 100 && i % 5 === 0) for (let j = 0; j < m.n; j++) { const q = posicao(f, m.pos[j * 4], m.pos[j * 4 + 1], m.pos[j * 4 + 2]); if (q < 1) { v[Math.floor(q * 10)]++; if (!m.pos[j * 4 + 3]) h[Math.floor(q * 10)]++; } } }
-    for (let b = 4; b < 10; b++) perto(h[b] / v[b], c.em((b + 0.5) / 10), 0.06, `${f}, faixa ${b}`);
+  for (const f in FORMAS) for (const phi of [1, 3]) {
+    const m = new Moleculas(f, phi, 1, 6000, rnd), h = Array(10).fill(0), v = Array(10).fill(0), c = resolver(f, phi);
+    for (let i = 0; i < 300; i++) { m.passo(); if (i > 120 && i % 5 === 0) for (let j = 0; j < m.n; j++) { const q = posicao(f, m.pos[j * 4], m.pos[j * 4 + 1], m.pos[j * 4 + 2]); assert.ok(m.pos[j * 4 + 2] <= 0); if (q < 1) { v[Math.floor(q * 10)]++; if (!m.pos[j * 4 + 3]) h[Math.floor(q * 10)]++; } } }
+    for (let b = 4; b < 10; b++) { let e = 0; for (let g = 0; g < 10; g++) e += c.em((b + (g + 0.5) / 10) / 10) / 10; perto(h[b] / v[b], e, 0.035, `${f}, φ = ${phi}, faixa ${b}`); }
   }
 });
 

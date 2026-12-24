@@ -49,7 +49,9 @@ function cascaMinima(f, phi, meta) {
 }
 
 /* Moléculas: passeio ao acaso com o mesmo φ. Em cada passo, quem está na parte ativa reage
-   com probabilidade 1 − e^(−k·dt). Fora da pastilha, um banho mantém a concentração em Cs. */
+   com probabilidade 1 − e^(−k·dt). Fora da pastilha, um banho mantém a concentração em Cs.
+   O passo é finito, então a borda do banho entra 0,58 passo na pastilha (extrapolação de Milne).
+   A cena só mostra o corte, então basta simular a metade z ≤ 0, com espelho em z = 0. */
 const TAM = { esfera: [1, 1, 1], cilindro: [0.72, 1.05, 0.72], lamina: [1.05, 0.42, 0.8] };
 function posicao(f, x, y, z) { return f === 'esfera' ? Math.hypot(x, y, z) : f === 'cilindro' ? Math.hypot(x, z) / 0.72 : Math.abs(y) / 0.42; }
 class Moleculas {
@@ -57,20 +59,20 @@ class Moleculas {
     Object.assign(this, { f, casca, rnd, n: 0, dens: densidade }); const e = f === 'esfera' ? 1 : f === 'cilindro' ? 0.72 : 0.42; this.esc = e;
     this.kR = phi * (FORMAS[f].s + 1); // R·√(k/De)
     this.sigma = Math.min(0.03, 0.45 / this.kR); this.banho = Math.max(0.1, 4 * this.sigma); // em unidades de R
-    this.p = 1 - Math.exp(-(this.kR ** 2) * this.sigma ** 2 / 2);
+    this.borda = 1 - 0.5826 * this.sigma; this.p = 1 - Math.exp(-(this.kR ** 2) * this.sigma ** 2 / 2);
     const m = 1 + this.banho; this.lim = f === 'esfera' ? [m, m, m] : f === 'cilindro' ? [m * e, 1.05, m * e] : [1.05, m * e, 0.8];
-    this.vBanho = f === 'esfera' ? 4 / 3 * Math.PI * (m ** 3 - 1) : f === 'cilindro' ? Math.PI * e * e * (m * m - 1) * 2.1 : 2 * 1.05 * 2 * 0.8 * 2 * e * this.banho;
-    this.cx = 8 * this.lim[0] * this.lim[1] * this.lim[2]; const cap = Math.ceil(this.cx * densidade * 1.3) + 500; this.pos = new Float32Array(cap * 4);
+    this.vBanho = f === 'esfera' ? 4 / 3 * Math.PI * (m ** 3 - this.borda ** 3) / 2 : f === 'cilindro' ? Math.PI * e * e * (m * m - this.borda ** 2) * 2.1 / 2 : 2 * 1.05 * 0.8 * 2 * e * (m - this.borda);
+    this.cx = 4 * this.lim[0] * this.lim[1] * this.lim[2]; const cap = Math.ceil(this.cx * densidade * 1.3) + 500; this.pos = new Float32Array(cap * 4);
     const perfil = resolver(f, phi, casca, 200);
-    for (let i = 0, N = Math.round(this.cx * densidade); i < N; i++) { const q = this.ponto(), s = posicao(f, ...q); if (s > m) continue; this.por(q, s > 1 || rnd() < perfil.em(s) ? 0 : 1); }
+    for (let i = 0, N = Math.round(this.cx * densidade); i < N; i++) { const q = this.ponto(), s = posicao(f, ...q); if (s > m) continue; this.por(q, s > this.borda || rnd() < perfil.em(s) ? 0 : 1); }
   }
-  ponto() { const L = this.lim, r = this.rnd; return [(2 * r() - 1) * L[0], (2 * r() - 1) * L[1], (2 * r() - 1) * L[2]]; }
-  // sorteia um ponto uniforme na camada de fora, 1 < s < 1 + banho
+  ponto() { const L = this.lim, r = this.rnd; return [(2 * r() - 1) * L[0], (2 * r() - 1) * L[1], -r() * L[2]]; }
+  // sorteia um ponto uniforme na camada do banho, borda < s < 1 + banho
   doBanho() {
-    const r = this.rnd, m = 1 + this.banho, L = this.lim, e = this.esc;
-    if (this.f === 'esfera') { const R = Math.cbrt(1 + r() * (m ** 3 - 1)), c = 2 * r() - 1, t = 2 * Math.PI * r(), q = R * Math.sqrt(1 - c * c); return [q * Math.cos(t), R * c, q * Math.sin(t)]; }
-    if (this.f === 'cilindro') { const R = e * Math.sqrt(1 + r() * (m * m - 1)), t = 2 * Math.PI * r(); return [R * Math.cos(t), (2 * r() - 1) * L[1], R * Math.sin(t)]; }
-    return [(2 * r() - 1) * L[0], (r() < 0.5 ? -1 : 1) * e * (1 + r() * this.banho), (2 * r() - 1) * L[2]];
+    const r = this.rnd, m = 1 + this.banho, b = this.borda, L = this.lim, e = this.esc;
+    if (this.f === 'esfera') { const R = Math.cbrt(b ** 3 + r() * (m ** 3 - b ** 3)), c = 2 * r() - 1, t = -Math.PI * r(), q = R * Math.sqrt(1 - c * c); return [q * Math.cos(t), R * c, q * Math.sin(t)]; }
+    if (this.f === 'cilindro') { const R = e * Math.sqrt(b * b + r() * (m * m - b * b)), t = -Math.PI * r(); return [R * Math.cos(t), (2 * r() - 1) * L[1], R * Math.sin(t)]; }
+    return [(2 * r() - 1) * L[0], (r() < 0.5 ? -1 : 1) * e * (b + r() * (m - b)), -r() * L[2]];
   }
   por(q, tipo) { const i = this.n * 4; if (i + 4 > this.pos.length) return; this.pos[i] = q[0]; this.pos[i + 1] = q[1]; this.pos[i + 2] = q[2]; this.pos[i + 3] = tipo; this.n++; }
   passo() {
@@ -78,8 +80,9 @@ class Moleculas {
     for (let i = 0; i < this.n; i++) {
       const j = i * 4; let x = P[j] + (r() - 0.5) * h, y = P[j + 1] + (r() - 0.5) * h, z = P[j + 2] + (r() - 0.5) * h;
       if (f === 'cilindro') { if (Math.abs(y) > L[1]) y = Math.sign(y) * 2 * L[1] - y; } else if (f === 'lamina') { if (Math.abs(x) > L[0]) x = Math.sign(x) * 2 * L[0] - x; if (Math.abs(z) > L[2]) z = Math.sign(z) * 2 * L[2] - z; }
+      if (z > 0) z = -z;
       const s = posicao(f, x, y, z);
-      if (s > 1) { this.n--; const u = this.n * 4; P[j] = P[u]; P[j + 1] = P[u + 1]; P[j + 2] = P[u + 2]; P[j + 3] = P[u + 3]; i--; continue; } // saiu: o banho repõe
+      if (s > this.borda) { this.n--; const u = this.n * 4; P[j] = P[u]; P[j + 1] = P[u + 1]; P[j + 2] = P[u + 2]; P[j + 3] = P[u + 3]; i--; continue; } // saiu: o banho repõe
       P[j] = x; P[j + 1] = y; P[j + 2] = z; if (P[j + 3] === 0 && s >= a && r() < this.p) P[j + 3] = 1;
     }
 const V = this.vBanho * this.dens, N = Math.floor(V) + (r() < V % 1 ? 1 : 0); for (let i = 0; i < N; i++) this.por(this.doBanho(), 0);

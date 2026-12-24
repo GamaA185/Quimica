@@ -38,7 +38,8 @@ aside{border-left:1px solid var(--line);overflow-y:auto;padding:18px 20px 24px;d
 aside section{display:flex;flex-direction:column;gap:10px}
 h3{font-size:16px;margin:0}
 .note{font-size:15px;margin:0;color:var(--mute)}
-#perfil{width:100%;height:176px;display:block}
+#perfil{width:100%;height:160px;display:block}
+#pn:empty{display:none}
 #geta{width:100%;height:196px;display:block}
 aside svg text{font-size:13px;fill:var(--mute)}
 label.r{display:grid;grid-template-columns:1fr auto;font-size:15px}
@@ -49,6 +50,7 @@ label.r output{font-variant-numeric:tabular-nums;font-weight:700}
 .nav{display:flex;gap:8px}.nav button{flex:1}
 .score{display:flex;justify-content:space-between;align-items:baseline}.score b{font-size:40px;line-height:1;font-variant-numeric:tabular-nums}
 .eq{margin:0;font:500 17px/1.45 var(--serif)}
+.app[data-tab=jogo] #p-aj{order:-1}
 .raiz>span{border-top:1.5px solid;padding:0 3px}
 #formas button{display:flex;align-items:center;gap:8px;background:none}
 #formas button[aria-pressed=true]{background:var(--ink)}
@@ -61,5 +63,11 @@ label.r output{font-variant-numeric:tabular-nums;font-weight:700}
 .grp>div{display:flex;gap:4px}.grp button{flex:none}
 
 .grp{display:flex;align-items:center;gap:12px;padding:8px 20px}
-@media(max-width:900px){.app{height:auto;grid-template:auto minmax(400px,60svh) auto auto/minmax(0,1fr)}.name{left:16px;top:10px}.leg{left:16px;bottom:10px}aside{border:0;border-top:1px solid var(--line);order:4}.shelf{order:3}}
-@media(max-width:560px){header h1{width:100%}aside{padding-inline:16px}.name{font-size:13px}.name h2{font-size:32px}.modos{right:10px;top:10px}.modos button{padding:0 10px;font-size:14px}.grp{padding-inline:12px}.grp>span{display:none}#formas button{padding:0 10px}}
+@media(max-width:560px){header h1{width:100%}aside{padding-inline:16px}.name{font-size:13px}.name h2{font-size:32px}.name p{width:max-content;padding:1px 5px;margin-left:-5px;border-radius:4px;background:color-mix(in srgb,var(--bg) 78%,transparent)}.modos{right:10px;top:10px}.modos button{padding:0 10px;font-size:14px}.grp{padding-inline:12px}.grp>span{display:none}#formas button{padding:0 10px}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#gl:focus-visible{outline-offset:-3px}
+#p-roteiro,#p-jogo{order:-2}
+/* Em pé: a cena fica presa no topo enquanto o texto rola por baixo */
+@media(max-width:900px) and (orientation:portrait){html{scroll-padding-top:calc(max(44svh,290px) + 8px)}.app{height:auto;grid-template:auto max(44svh,290px) auto auto/minmax(0,1fr)}.stage{position:sticky;top:0;z-index:2;background:var(--bg);min-height:0}.shelf{order:3}aside{order:4;border:0;border-top:1px solid var(--line);overflow:visible}.name{left:16px;top:10px}.leg{left:16px;bottom:10px}}
+/* Deitado ou janela baixa: cena e texto lado a lado, e a página rola até a barra de baixo */
+@media(orientation:landscape) and (max-width:900px),(orientation:landscape) and (max-height:560px){.app{height:auto;grid-template:auto max(250px,calc(100svh - 54px)) auto/minmax(0,1fr) minmax(290px,min(42%,384px))}.stage{min-height:0}header{padding:4px 14px}header h1{width:auto;font-size:16px}#gl{touch-action:pan-y}.name h2{font-size:32px}.name{font-size:13px;left:14px;top:6px}.leg{left:14px;bottom:8px}}

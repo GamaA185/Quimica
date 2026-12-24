@@ -33,17 +33,17 @@
   <section id="p-roteiro" class="step" hidden><span class="note" id="rc"></span><h3 id="rt"></h3><p id="rx"></p><p class="note" id="rn"></p><div class="nav"><button id="rp">Anterior</button><button id="rq" class="main">Próxima</button></div></section>
   <section id="p-jogo" hidden>
     <div class="score"><span id="gr"></span><b id="gs">0</b></div>
-    <h3 id="gt" aria-live="polite"></h3><p class="note" id="gx"></p>
+    <h3 id="gt" aria-live="polite"></h3><p class="note" id="gx" aria-live="polite"></p>
     <p class="eq" id="ge"></p>
   </section>
   <section id="p-aj">
-    <label class="r" data-so="livre"><span id="lR"></span><output id="oR"></output><input id="iR" type="range" min="0" max="100" step="1"></label>
-    <label class="r" data-so="livre">Velocidade da reação, k<output id="ok"></output><input id="ik" type="range" min="0" max="100" step="1"></label>
-    <label class="r" data-so="livre"><span>Difusão nos poros, D<sub>e</sub></span><output id="oD"></output><input id="iD" type="range" min="0" max="100" step="1"></label>
-    <label class="r">Casca com metal<output id="oc"></output><input id="ic" type="range" min="3" max="100" step="0.5"></label>
+    <label class="r" data-so="livre" for="iR"><span id="lR"></span><output id="oR"></output><input id="iR" type="range" min="0" max="100" step="1"></label>
+    <label class="r" data-so="livre" for="ik">Velocidade da reação, k<output id="ok"></output><input id="ik" type="range" min="0" max="100" step="1"></label>
+    <label class="r" data-so="livre" for="iD"><span>Difusão nos poros, D<sub>e</sub></span><output id="oD"></output><input id="iD" type="range" min="0" max="100" step="1"></label>
+    <label class="r" for="ic">Casca com metal<output id="oc"></output><input id="ic" type="range" min="3" max="100" step="0.2"></label>
     <div class="nav" id="gb" hidden><button id="gok" class="main">Testar</button><button id="gn" class="main">Próxima pastilha</button></div>
   </section>
-  <section id="p-perfil"><h3>Quanto reagente chega a cada ponto</h3><svg id="perfil" role="img" aria-label="Concentração contra posição"></svg></section>
+  <section id="p-perfil"><h3>Quanto reagente chega a cada ponto</h3><svg id="perfil" role="img" aria-label="Concentração contra posição"></svg><p class="note" id="pn"></p></section>
   <section id="p-eta"><h3>Efetividade contra módulo de Thiele</h3><svg id="geta" role="img" aria-label="Curva de efetividade"></svg><p class="note" id="en"></p></section>
 </aside>
 <nav class="shelf" id="shelf" aria-label="Forma da pastilha"><div class="grp"><span>Forma</span><div id="formas"></div></div></nav>

@@ -30,16 +30,16 @@
   <section id="p-explorar">
     <div class="seg" id="modes"><button data-v="0">Superfície</button><button data-v="1">Nuvem</button><button data-v="2">Medições</button></div>
     <p class="note" id="mnote"></p>
-    <label class="r" id="lp">Probabilidade dentro da superfície <output id="op"></output><input id="prob" type="range" min="10" max="95" step="1"></label>
+    <label class="r" id="lp" for="prob">Probabilidade dentro da superfície <output id="op"></output><input id="prob" type="range" min="10" max="95" step="1"></label>
     <div class="tog"><button id="cut">Cortar</button><button id="nodes">Ver nós</button><button id="scale">Escala fixa</button></div>
-    <label class="r" id="lc">Posição do corte <output id="oc"></output><input id="cutd" type="range" min="-90" max="90" step="1"></label>
+    <label class="r" id="lc" for="cutd">Posição do corte <output id="oc"></output><input id="cutd" type="range" min="-90" max="90" step="1"></label>
     <div class="nav" id="live" hidden><button id="pause">Pausar</button><button id="clear">Recomeçar</button></div>
     <div class="fig" id="stats" hidden></div>
   </section>
   <section id="p-roteiro" class="step" hidden><h3 id="rt"></h3><p id="rx"></p><p class="note" id="rn"></p><div class="nav"><button id="rp">Anterior</button><button id="rq" class="main">Próximo</button></div></section>
   <section id="p-jogo" hidden>
     <div class="score"><span id="gr"></span><b id="gs">0</b></div>
-    <h3 id="gt" aria-live="polite"></h3><p class="note" id="gx"></p>
+    <h3 id="gt"></h3><span class="sr" id="fala" aria-live="polite"></span><p class="note" id="gx"></p>
     <div class="opts" id="go"></div><button id="gn" class="main">Próxima rodada</button>
   </section>
   <section id="p-dados">

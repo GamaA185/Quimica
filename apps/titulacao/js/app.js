@@ -111,7 +111,7 @@ function curva() {
   const st = xm > 30 ? 10 : 5; for (let v = 0; v <= xm; v += st) s += `<text x="${X(v)}" y="${B + 17}" text-anchor="${v ? (v === xm ? 'end' : 'middle') : 'start'}">${v}</text>`;
   s += `<text x="${(L + R) / 2}" y="${h - 4}" text-anchor="middle">mL de ${AMOSTRAS[S.am].com}</text>`;
   const ver = S.teo && S.tab !== 'jogo' || S.tab === 'jogo' && G.fim;
-  if (ver) { s += `<path d="${linha(xm)}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="4 4"/>`; eq.forEach((v, i) => { if (v <= xm) { const y = Y(pHde(t, v)); s += `<circle cx="${X(v)}" cy="${y}" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><text x="${X(v) - 9}" y="${y + 5}" text-anchor="end" style="fill:var(--ink)">${i + 1}º</text>`; } }); }
+  if (ver) { s += `<path d="${linha(xm)}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="4 4"/>`; eq.forEach((v, i) => { if (v <= xm + 1e-9) { const y = Y(pHde(t, v)); s += `<circle cx="${X(v)}" cy="${y}" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><text x="${X(v) - 9}" y="${y + 5}" text-anchor="end" style="fill:var(--ink)">${i + 1}º</text>`; } }); }
   if (S.der) { const ate = ver ? xm : S.V, n = 300, d = []; for (let i = 0; i <= n; i++) { const v = ate * i / n; d.push(Math.abs(pHde(t, v + 0.05) - pHde(t, Math.max(0, v - 0.05))) / (v < 0.05 ? v + 0.05 : 0.1)); }
     const m = Math.max(...d, 0.5); s += `<path d="${d.map((y, i) => `${i ? 'L' : 'M'}${X(ate * i / n).toFixed(1)} ${(B - (B - T) * 0.9 * Math.sqrt(y / m)).toFixed(1)}`).join('')}" fill="none" stroke="var(--pos)" stroke-width="2"/>`; }
   if (S.V) s += `<path d="${linha(S.V)}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>`;
@@ -129,11 +129,16 @@ function regime() {
   if (j >= 0) return `${eq.length > 1 ? `${j + 1}ª equivalência` : 'Equivalência'}: ${fmt(eq[j])} mL. ${visivel(t, eq[j]) ? 'A quantidade de titulante fecha a conta.' : 'O pH quase não muda aqui, então nenhum indicador serve.'}`;
   if (i < 0) return `Passou da ${eq.length > 1 ? 'última ' : ''}equivalência: agora sobra ${a.com}.`;
   if (!V) return `Frasco com ${fmt(S.Va, 0)} mL de amostra e ${AGUA} mL de água. Titulante: ${a.com}.`;
-  if (parcial(i)) return 'O pH muda devagar porque já sobra OH⁻ livre.';
-  const ini = i ? eq[i - 1] : 0, f = (V - ini) / (eq[i] - ini);
-  if (a.pKa.length) { const pk = base ? a.pKa[i] : a.pKa[a.pKa.length - 1 - i]; if (Math.abs(f - 0.5) < 0.06 && Math.abs(pk - pH) < 0.12) return `Meia equivalência: pH ≈ pKa = ${fmt(pk)}. É onde o tampão mais resiste.`; if (f > 0.1 && f <= 0.9) return 'Região de tampão: o pH muda devagar.'; }
+  const ini = i ? eq[i - 1] : 0, f = (V - ini) / (eq[i] - ini), lento = Math.abs(pHde(t, V + 0.05) - pHde(t, Math.max(0, V - 0.05))) < 0.1;
+  if (parcial(i)) return lento ? 'O pH muda devagar porque já sobra OH⁻ livre.' : `Passou da ${i}ª equivalência: o pH ainda sobe rápido.`;
+  if (a.pKa.length) { const pk = base ? a.pKa[i] : a.pKa[a.pKa.length - 1 - i]; if (Math.abs(f - 0.5) < 0.06 && Math.abs(pk - pH) < 0.12) return `Meia equivalência: pH ≈ pKa = ${fmt(pk)}. É onde o tampão mais resiste.`; if (f > 0.1 && f <= 0.9 && lento) return 'Região de tampão: o pH muda devagar.'; }
   if (f > 0.9 && !visivel(t, eq[i])) return 'Esta equivalência passa sem salto: um próton ainda não acabou e o outro já começou a sair.';
   return f > 0.9 && eq[i] - V < 1 ? 'Quase lá: vá de gota em gota.' : base ? 'Ainda sobra ácido no frasco.' : 'Ainda sobra base no frasco.';
+}
+// a cor do líquido em palavras, para leitor de tela
+function corNome() {
+  const [a, b] = INDICADORES[S.ind].cores, x = fracBasica(S.ind, pH), corte = a === 'incolor' ? 0.02 : 0.1;
+  return 'Líquido ' + (a === b || x < corte ? a : x > 0.9 ? b : a === 'incolor' ? (x < 0.3 ? `${b} bem claro` : `${b} claro`) : `entre ${a} e ${b}`);
 }
 // a reação que predomina neste trecho da curva
 function reacao() {
@@ -151,7 +156,8 @@ function mostrar() {
   const a = AMOSTRAS[S.am], jogo = S.tab === 'jogo', oculto = jogo && !G.fim;
   $('bn').textContent = a.com; $('bd').textContent = `${fmt(S.Ct, 3)} mol/L`;
   $('nm').textContent = a.f; $('desc').textContent = `${a.nome}, ${oculto ? 'concentração desconhecida' : fmt(S.C, 3) + ' mol/L'}. ${S.Va} mL + ${AGUA} mL de água${S.ind === 'nenhum' ? '' : ' + ' + INDICADORES[S.ind].nome.toLowerCase()}`;
-  $('rea').textContent = reacao();
+  $('rea').textContent = reacao(); { const c = corNome(); if ($('cor').textContent !== c) $('cor').textContent = c; }
+  for (const [i, x] of [['iC', `${fmt(S.C, 3)} mol/L`], ['iVa', `${S.Va} mL`], ['iCt', `${fmt(S.Ct, 3)} mol/L`]]) $(i).setAttribute('aria-valuetext', x);
   $('ph').textContent = fmt(pH); $('vol').textContent = fmt(S.V); { const r = (S.V >= BURETA ? 'Bureta vazia. ' : '') + regime(); if ($('reg').textContent !== r) $('reg').textContent = r; }
   $('vz').textContent = !valv ? 'fechada' : vazao() > 0.45 ? `${fmt(vazao(), 1)} mL/s` : 'gotejando';
   { const fim = jogo && G.fim; $('gota').disabled = $('valv').disabled = S.V >= BURETA || fim; $('zerar').disabled = fim; } $('p-bancada').hidden = jogo; $('p-curva').hidden = oculto; $('p-aj').hidden = S.tab !== 'bancada'; $('teo').hidden = jogo;
@@ -168,14 +174,19 @@ function controles() {
   aVista('#ams'); aVista('#inds');
   $('g-am').hidden = S.tab === 'jogo'; $('teo').setAttribute('aria-pressed', S.teo); $('der').setAttribute('aria-pressed', S.der);
   $('iC').value = S.C; $('iVa').value = S.Va; $('iCt').value = S.Ct; $('oC').textContent = fmt(S.C, 3) + ' mol/L'; $('oVa').textContent = S.Va + ' mL'; $('oCt').textContent = fmt(S.Ct, 3) + ' mol/L';
-  const e = equivalencias(sol()), fora = e.filter((v) => v > BURETA).length; $('aviso').textContent = fora ? `${fora === e.length && e.length === 1 ? 'A equivalência não cabe' : `${fora} de ${e.length} equivalências não ${fora > 1 ? 'cabem' : 'cabe'}`} na bureta de 50 mL: dilua a amostra ou use titulante mais concentrado.` : '';
+  const e = equivalencias(sol()), fora = e.filter((v) => v > BURETA + 1e-9).length; $('aviso').textContent = fora ? `${fora === e.length && e.length === 1 ? 'A equivalência não cabe' : `${fora} de ${e.length} equivalências não ${fora > 1 ? 'cabem' : 'cabe'}`} na bureta de 50 mL: use menos amostra ou titulante mais concentrado.` : '';
 }
 function fechar() { valv = 0; $('valv').value = 0; resto = fila = pendente = 0; gotaY = -9; jato = 0; }
 function novo(d = {}) { fechar(); Object.assign(S, { V: 0 }, d); tinta = 0; quimica(); k = 0; controles(); mostrar(); }
 
 /* ---------- Roteiro: um por amostra (textos em roteiros.js) ---------- */
 // ao trocar de parada, o título precisa estar à vista
-function topo(id) { const a = document.querySelector('aside'); a.scrollTop = Math.max(0, $(id).offsetTop - a.offsetTop - 18); }
+function topo(id) {
+  const a = document.querySelector('aside'), c = $('stage');
+  if (getComputedStyle(a).overflowY === 'visible') scrollTo(0, $(id).getBoundingClientRect().top + scrollY - c.offsetHeight - 14); // em pé: logo abaixo da cena presa
+  else { a.scrollTop = 0; if (document.documentElement.scrollHeight > innerHeight + 4) scrollTo(0, c.offsetTop); }
+}
+const foco = (e) => { e.tabIndex = -1; e.focus({ preventScroll: true }); };
 const ORDEM = Object.keys(ROTEIROS), R = { am: ORDEM[0], i: 0 };
 function passo(i, am = R.am) {
   Object.assign(R, { am, i }); const l = ROTEIROS[am], p = l[i], prox = ORDEM[ORDEM.indexOf(am) + 1];
@@ -184,7 +195,7 @@ function passo(i, am = R.am) {
   novo({ C: 0.1, Ct: 0.1, Va: VOLUME[am], teo: false, der: false, ...p.s, am }); topo('p-roteiro');
 }
 $('rp').onclick = () => { const ant = ORDEM[ORDEM.indexOf(R.am) - 1]; if (R.i) passo(R.i - 1); else if (ant) passo(ROTEIROS[ant].length - 1, ant); if ($('rp').disabled) $('rq').focus(); };
-$('rq').onclick = () => { const prox = ORDEM[ORDEM.indexOf(R.am) + 1]; if (R.i < ROTEIROS[R.am].length - 1) passo(R.i + 1); else if (prox) passo(0, prox); else ir('jogo'); };
+$('rq').onclick = () => { const prox = ORDEM[ORDEM.indexOf(R.am) + 1]; if (R.i < ROTEIROS[R.am].length - 1) passo(R.i + 1); else if (prox) passo(0, prox); else { ir('jogo'); foco($('gt')); } };
 
 /* ---------- Jogo ---------- */
 const FASES = [
@@ -205,10 +216,10 @@ $('gf').onsubmit = (e) => {
   e.preventDefault(); if (G.fim) return; const v = $('gc').value.trim(), c = /^(\d+([.,]\d*)?|[.,]\d+)$/.test(v) ? parseFloat(v.replace(',', '.')) : 0; if (!(c > 0)) { $('ger').textContent = 'Digite só o número, em mol/L, como 0,1050.'; $('gc').focus(); return; } $('ger').textContent = '';
   const er = Math.abs(c / S.C - 1) * 100, p = Math.max(0, Math.round(100 - Math.max(0, er - 0.5) * 10)); G.fim = true; G.s += p; fechar();
   const veq = equivalencias(sol())[G.f.n - 1], dv = S.V - veq; $('gs').textContent = G.s; $('gt').textContent = `+${p} pontos: erro de ${fmt(er, 1)}%`;
-  $('gx').textContent = `Era ${fmt(S.C, 4)} mol/L, com equivalência em ${fmt(veq)} mL. Você parou em ${fmt(S.V)} mL, ${Math.abs(dv) < 0.06 ? 'na mosca.' : `${fmt(Math.abs(dv))} mL ${dv > 0 ? 'depois' : 'antes'}.`} Bom indicador aqui: ${melhorIndicador(pHde(sol(), veq)).nome.toLowerCase()}.` + (G.r === FASES.length ? ` Fim: ${G.s} de ${FASES.length * 100}.` : '');
+  $('gx').textContent = `Era ${fmt(S.C, 4)} mol/L, com equivalência em ${fmt(veq)} mL. Você parou em ${fmt(S.V)} mL, ${Math.abs(dv) < 0.06 ? 'na mosca.' : `${fmt(Math.abs(dv))} mL ${dv > 0 ? 'depois' : 'antes'}.`} ${S.ind !== 'nenhum' && Math.abs(dv) / veq <= 0.01 ? 'O indicador que você escolheu serviu bem.' : `Bom indicador aqui: ${melhorIndicador(pHde(sol(), veq)).nome.toLowerCase()}.`}` + (G.r === FASES.length ? ` Fim: ${G.s} de ${FASES.length * 100}.` : '');
   $('gf').hidden = true; $('gn').hidden = false; $('gn').textContent = G.r < FASES.length ? 'Próxima amostra' : 'Jogar de novo'; mostrar(); $('gn').focus({ preventScroll: true });
 };
-$('gn').onclick = rodada;
+$('gn').onclick = () => { rodada(); foco($('gt')); };
 
 /* ---------- Controles ---------- */
 const guardado = {};

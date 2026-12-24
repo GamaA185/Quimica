@@ -14,13 +14,13 @@ const AMOSTRAS = {
 
 // a e b: absorção (R, G, B) da forma ácida e da forma básica, por unidade de caminho óptico
 const INDICADORES = {
-  nenhum: { nome: 'Sem indicador', pKa: 7, faixa: null, a: [0, 0, 0], b: [0, 0, 0] },
-  alaranjado: { nome: 'Alaranjado de metila', pKa: 3.47, faixa: [3.1, 4.4], a: [0.1, 4.2, 4.6], b: [0.05, 0.9, 5] },
-  verde: { nome: 'Verde de bromocresol', pKa: 4.66, faixa: [3.8, 5.4], a: [0.05, 0.55, 4.5], b: [4.6, 1.7, 0.25] },
-  vermelho: { nome: 'Vermelho de metila', pKa: 5.0, faixa: [4.4, 6.2], a: [0.15, 5, 3], b: [0.05, 0.55, 4.4] },
-  azul: { nome: 'Azul de bromotimol', pKa: 7.1, faixa: [6.0, 7.6], a: [0.05, 0.55, 4.5], b: [4.8, 2.3, 0.2] },
-  fenolftaleina: { nome: 'Fenolftaleína', pKa: 9.4, faixa: [8.2, 10.0], a: [0, 0, 0], b: [0.35, 5, 1.9] },
-  timolftaleina: { nome: 'Timolftaleína', pKa: 9.9, faixa: [9.3, 10.5], a: [0, 0, 0], b: [5, 2.3, 0.25] },
+  nenhum: { nome: 'Sem indicador', pKa: 7, faixa: null, cores: ['incolor', 'incolor'], a: [0, 0, 0], b: [0, 0, 0] },
+  alaranjado: { nome: 'Alaranjado de metila', pKa: 3.47, faixa: [3.1, 4.4], cores: ['vermelho', 'amarelo'], a: [0.1, 4.2, 4.6], b: [0.05, 0.9, 5] },
+  verde: { nome: 'Verde de bromocresol', pKa: 4.66, faixa: [3.8, 5.4], cores: ['amarelo', 'azul'], a: [0.05, 0.55, 4.5], b: [4.6, 1.7, 0.25] },
+  vermelho: { nome: 'Vermelho de metila', pKa: 5.0, faixa: [4.4, 6.2], cores: ['vermelho', 'amarelo'], a: [0.15, 5, 3], b: [0.05, 0.55, 4.4] },
+  azul: { nome: 'Azul de bromotimol', pKa: 7.1, faixa: [6.0, 7.6], cores: ['amarelo', 'azul'], a: [0.05, 0.55, 4.5], b: [4.8, 2.3, 0.2] },
+  fenolftaleina: { nome: 'Fenolftaleína', pKa: 9.4, faixa: [8.2, 10.0], cores: ['incolor', 'rosa'], a: [0, 0, 0], b: [0.35, 5, 1.9] },
+  timolftaleina: { nome: 'Timolftaleína', pKa: 9.9, faixa: [9.3, 10.5], cores: ['incolor', 'azul'], a: [0, 0, 0], b: [3.4, 1.55, 0.17] },
 };
 
 // fração de cada espécie, da mais protonada à menos protonada

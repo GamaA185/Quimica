@@ -83,7 +83,9 @@ function regula(ms){if(Q.fixo||ms>700)return;Q.s+=ms;if(++Q.n<20)return;const m=
   else{Q.antes=0;if(m<21&&rs*1.1<Q.teto)rs*=1.1}}
 function moving(){return drag||spin||qT||prev||Math.abs(sc-scT)>.0015*scT||Math.hypot(...vel)>.0004}
 function size(m){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),w=Math.max(2,Math.round(r.width*d)),h=Math.max(2,Math.round(r.height*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;k=0;ss=Math.min(1,Math.sqrt(2.4e6/(w*h)));rule()}const s=m?rs:ss;targets(Math.max(2,Math.round(w*s)),Math.max(2,Math.round(h*s)))}
-function tick(t){requestAnimationFrame(tick);const bruto=t-last,dt=Math.min(bruto,100)||16;last=t;if(!cur||!P||!naTela&&!job)return;
+function tick(t){requestAnimationFrame(tick);const bruto=t-last,dt=Math.min(bruto,100)||16;last=t;if(!cur||!P)return;
+  if(tq.length&&!job){for(let i=0,e=performance.now();i<4&&tq.length&&performance.now()-e<14;i++)nextThumb()}
+  if(!naTela&&!job)return;
   if(job){photoStep();return}
   const m=moving();
   if(m){if(auto&&(giro+=dt)>2e4){spin=auto=false;$('spin').setAttribute('aria-pressed',false)}
@@ -93,7 +95,6 @@ function tick(t){requestAnimationFrame(tick);const bruto=t-last,dt=Math.min(brut
     sc*=(scT/sc)**(1-Math.exp(-dt*.009));if(Math.abs(sc-scT)<.0015*scT)sc=scT;if(prev){mix+=dt/650;if(mix>=1)prev=null}
     B=bound(cur,sc);if(prev)B=Math.max(B,bound(prev,prev.sc));k=0;axes();rule();
     regula(bruto)}
-  if(tq.length){for(let i=0,e=performance.now();i<4&&tq.length&&performance.now()-e<14;i++)nextThumb()}
   if(S.mode===2&&!paused&&!prev){born+=dt;const want=S.tab==='jogo'?(G.done?0:Math.min(6000,6*(born/1000)**2.1)):Math.min(MAX,30*(born/1000)+14*(born/1000)**3.1);if(want>ptN){addPts(Math.min(1500,Math.floor(want-ptN)));stats();if(S.tab==='jogo')gscore();if(!m&&k>=1){show(null,cv.width,cv.height,ta[ping].t)}}}
   const acc=!m&&flo?1:0,cap=S.mode===2?24:320;
   if(k<(flo?cap:1)||m){size(m);if(!m&&k>4&&bruto>140&&bruto<3000&&ss>.3&&k<12){ss*=.75;return}draw(acc);k++;$('q').textContent=m||!flo||S.mode===2?'':k<cap?`Refinando a imagem: ${Math.round(k/cap*100)}%`:'Imagem finalizada'}}
@@ -123,7 +124,8 @@ function chart(){const v=$('chart'),w=v.clientWidth||320,h=168,o=cur,x1=S.fix?FI
   tk.map((r,i)=>`<text x="${X(r)}" y="${h-6}" text-anchor="${i?'middle':'start'}">${r}${i===tk.length-1?' a₀':''}</text>`).join('');
   if(probe!=null){const r=probe*x1,i=Math.min(o.cr.length-1,Math.round(r/o.rmax*(o.cr.length-1)));$('cn').textContent=`Até ${fmt(r)} a₀ do núcleo: ${fmt(o.cr[i]/o.norm*100)}% de chance.`}
   else $('cn').textContent=o.nodes.length?`${o.nodes.length>1?'Marcas vermelhas: distâncias':'Marca vermelha: distância'} em que a chance é zero (${o.nodes.map(num).join('; ')} a₀).`:'Passe o dedo ou o mouse para ver a chance acumulada até cada distância.'}
-{const v=$('chart'),mv=e=>{const r=v.getBoundingClientRect();probe=Math.max(0,Math.min(1,(e.clientX-r.left-4)/(r.width-10)));chart()};v.addEventListener('pointermove',mv);v.addEventListener('pointerdown',mv);v.addEventListener('pointerleave',()=>{probe=null;chart()})}
+{const v=$('chart'),mv=e=>{const r=v.getBoundingClientRect();probe=Math.max(0,Math.min(1,(e.clientX-r.left-4)/(r.width-10)));chart()};v.addEventListener('pointermove',mv);v.addEventListener('pointerdown',mv);v.addEventListener('pointerleave',()=>{probe=null;chart()});v.tabIndex=0;v.addEventListener('blur',()=>{probe=null;chart()});v.addEventListener('keydown',e=>{const d={ArrowRight:.02,ArrowLeft:-.02}[e.key];if(!d)return;e.preventDefault();probe=Math.max(0,Math.min(1,(probe??.3)+d));chart()})}
+if(!$('stage').requestFullscreen)$('full').hidden=true;
 
 /* ---------- Texto do orbital ---------- */
 const pl=(n,a,b)=>`${n?n:'nenhum'} ${n>1?b:a}`;
@@ -142,7 +144,7 @@ function aim(){const M=Math.abs(cur.m);let q;if(S.cut){const N=cutN(cur);q=view(
 const NOTE=['A peça contém a fração escolhida da probabilidade. A cor é o sinal de ψ, não carga elétrica.','A opacidade acompanha |ψ|²: onde a nuvem é mais densa, é mais fácil achar o elétron.','Cada ponto é uma medição em um átomo novo. O sinal de ψ não aparece: só |ψ|² se mede.'];
 function sync(){if(!cur)return;scT=fit(cur);B=bound(cur,sc);k=0;
   document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===S.mode));
-  $('mnote').textContent=NOTE[S.mode];$('lp').hidden=S.mode===1;$('op').textContent=S.p+'%';$('prob').value=S.p;$('cut').setAttribute('aria-pressed',S.cut);$('nodes').setAttribute('aria-pressed',S.nodes);$('nodes').disabled=S.mode===2;$('scale').setAttribute('aria-pressed',S.fix);
+  $('mnote').textContent=NOTE[S.mode];$('lp').hidden=S.mode===1;$('op').textContent=S.p+'%';$('prob').value=S.p;$('cut').setAttribute('aria-pressed',S.cut);$('nodes').setAttribute('aria-pressed',S.nodes);$('nodes').disabled=S.mode!==0;for(const[i,x]of[['prob',S.p+'%'],['cutd',S.cd+'%']])$(i).setAttribute('aria-valuetext',x);$('scale').setAttribute('aria-pressed',S.fix);
   $('lc').hidden=!S.cut;$('oc').textContent=S.cd;$('cutd').value=S.cd;$('live').hidden=$('stats').hidden=S.mode!==2||S.tab!=='explorar';$('leg').hidden=S.mode===2;$('pause').textContent=paused?'Continuar':'Pausar';$('spin').setAttribute('aria-pressed',spin);
   $('shelf').hidden=S.tab==='jogo';for(const t of['explorar','roteiro','jogo']){$('p-'+t).hidden=t!==S.tab;$('t-'+t).setAttribute('aria-selected',t===S.tab)}
   document.querySelectorAll('.sub button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.i===cur.id));document.querySelectorAll('#ns button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===S.n));
@@ -170,15 +172,21 @@ cv.addEventListener('wheel',e=>{e.preventDefault();setZoom(zoom*Math.exp(-e.delt
 cv.addEventListener('keydown',e=>{const a={ArrowLeft:[0,1,0,-.14],ArrowRight:[0,1,0,.14],ArrowUp:[1,0,0,-.14],ArrowDown:[1,0,0,.14]}[e.key];if(a){e.preventDefault();spin=false;qT=null;quat=qn(qm(qa(...a),quat));sync()}else if(e.key==='+'||e.key==='=')setZoom(zoom*1.12);else if(e.key==='-')setZoom(zoom/1.12)});
 
 /* ---------- Roteiro ---------- */
+function topo(id) {
+  const a = document.querySelector('aside'), c = $('stage');
+  if (getComputedStyle(a).overflowY === 'visible') scrollTo(0, $(id).getBoundingClientRect().top + scrollY - c.offsetHeight - 14); // em pé: logo abaixo da cena presa
+  else { a.scrollTop = 0; if (document.documentElement.scrollHeight > innerHeight + 4) scrollTo(0, c.offsetTop); }
+}
+const foco = (e) => { e.tabIndex = -1; e.focus({ preventScroll: true }); };
 const TOUR=[
 {t:'O elétron não orbita',x:'Este é o hidrogênio no estado de menor energia, 1s. Não há trajetória: a equação de Schrödinger só diz onde o elétron tem mais chance de ser encontrado. A nuvem é essa chance.',n:'Arraste para girar. É uma esfera: todas as direções são iguais.',s:{o:[1,0,0],mode:1}},
 {t:'Uma medição, um ponto',x:'Meça a posição e você encontra o elétron inteiro em um lugar só. Repita em milhares de átomos iguais e a forma do orbital aparece aos poucos.',n:'Repare no plano vazio no meio do 2p: nunca cai ponto exatamente ali.',s:{o:[2,1,0],mode:2}},
 {t:'A superfície é uma escolha',x:'A nuvem não tem borda. Os desenhos dos livros mostram a menor região que guarda uma fração da probabilidade. Aqui ela guarda 50%.',n:'As cores são o sinal de ψ. Ele não se mede sozinho, mas decide se dois orbitais se somam ou se cancelam numa ligação.',s:{o:[2,1,0],mode:0}},
-{t:'Existe um lobo dentro do lobo',x:'O 3p parece um 2p maior, até você cortar. Dentro há outro par de lobos com o sinal trocado, separado por uma casca onde ψ = 0, a 6 a₀ do núcleo.',n:'Compare com o gráfico: a marca vermelha é essa casca.',s:{o:[3,1,0],mode:0,cut:true}},
-{t:'Nós contam a história toda',x:'Todo orbital tem n − 1 nós. Desses, l são angulares (planos e cones) e o resto são cascas esféricas. O 4d tem 3: dois cones e uma casca.',n:'As películas transparentes são os lugares onde ψ = 0.',s:{o:[4,2,0],mode:0,nodes:true}},
+{t:'Existe um lobo dentro do lobo',x:'Dentro do 3p há outro par de lobos, menor e com o sinal trocado. O corte mostra o que os separa: uma casca onde ψ = 0, a 6 a₀ do núcleo.',n:'Compare com o gráfico: a marca vermelha é essa casca.',s:{o:[3,1,0],mode:0,cut:true}},
+{t:'Nós contam a história toda',x:'Todo orbital tem n − 1 nós. Desses, l são angulares (planos e cones) e o resto são cascas esféricas. Este 4d (z²) tem 3: dois cones e uma casca.',n:'As películas transparentes são os lugares onde ψ = 0.',s:{o:[4,2,0],mode:0,nodes:true}},
 {t:'Por que cresce tão rápido',x:'Agora a escala está travada. Do 1s ao 4f o raio médio vai de 1,5 a 18 a₀, 12 vezes. A cauda decai como e^(−r/n), n vezes mais longe. Quando l é o maior possível (1s, 2p, 3d, 4f), o pico fica a n dessas distâncias: n × n = n².',n:'Clique em 1, 2, 3, 4 e 5 na barra de níveis e veja o tamanho saltar.',s:{o:[4,3,-2],mode:0,fix:true}}];
-function tour(i){S.step=i;const T=TOUR[i];Object.assign(S,{mode:0,cut:false,nodes:false,fix:false,cd:0,p:50},T.s);S.o=[...T.s.o];paused=false;zoom=1;$('rt').textContent=T.t;$('rx').textContent=T.x;$('rn').textContent=T.n;$('rp').disabled=!i;$('rq').textContent=i<TOUR.length-1?'Próximo':'Ir para o jogo';setO(...T.s.o);document.querySelector('aside').scrollTop=0}
-$('rp').onclick=()=>tour(S.step-1);$('rq').onclick=()=>S.step<TOUR.length-1?tour(S.step+1):go('jogo');
+function tour(i){S.step=i;const T=TOUR[i];Object.assign(S,{mode:0,cut:false,nodes:false,fix:false,cd:0,p:50},T.s);S.o=[...T.s.o];paused=false;zoom=1;$('rt').textContent=T.t;$('rx').textContent=T.x;$('rn').textContent=T.n;$('rp').disabled=!i;$('rq').textContent=i<TOUR.length-1?'Próximo':'Ir para o jogo';if(S.cut)spin=false;setO(...T.s.o);topo('p-roteiro')}
+$('rp').onclick=()=>tour(S.step-1);$('rq').onclick=()=>{if(S.step<TOUR.length-1)tour(S.step+1);else{go('jogo');foco($('gt'))}};
 
 /* ---------- Jogo ---------- */
 const G={r:0,s:0,done:false,opt:[]};const pick=a=>a[Math.random()*a.length|0];
@@ -186,22 +194,24 @@ const pool=n=>{const a=[];for(let l=0;l<n;l++)for(const m of msOf(l))if(m>=0||l>
 const POOL=[[...pool(1),...pool(2)],[...pool(2),...pool(3)],pool(3),[...pool(3),...pool(4)],pool(4)];
 // formas iguais, só giradas, não podem disputar a mesma rodada
 const shape=([n,l,m])=>l===1?n+'p':l===2&&m&&!(m===0)?n+'d':l===3&&Math.abs(m)===2?n+'f2':[n,l,m].join();
-const val=()=>Math.max(10,Math.round(100-45*Math.max(0,Math.log10(Math.max(ptN,1)/30))));
-function round(){if(G.r>=5){G.r=0;G.s=0}G.r++;G.done=false;Object.assign(S,{mode:2,cut:false,nodes:false,fix:false,p:50,cd:0});const a=pick(POOL[G.r-1]),opt=[a],all=[...POOL[G.r-1],...pool(3),...pool(4)].sort(()=>Math.random()-.5);
-  for(const c of all)if(opt.length<4&&!opt.some(o=>shape(o)===shape(c)))opt.push(c);opt.sort(()=>Math.random()-.5);G.a=a;
+// 300 medições sem perder nada; depois cai até 40. Errar custa 30, para chute não compensar
+const ERRO=30,val=()=>Math.max(40,Math.round(100-46*Math.max(0,Math.log10(Math.max(ptN,1)/300))));
+const mistura=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function round(){if(G.r>=5){G.r=0;G.s=0}G.r++;G.done=false;Object.assign(S,{mode:2,cut:false,nodes:false,fix:false,p:50,cd:0});const a=pick(POOL[G.r-1]),opt=[a],all=mistura([...POOL[G.r-1],...pool(3),...pool(4)]);zoom=1;
+  for(const c of all)if(opt.length<4&&!opt.some(o=>shape(o)===shape(c)))opt.push(c);mistura(opt);G.a=a;
   $('go').textContent='';for(const o of opt){const q=orbital(...o),b=document.createElement('button');b.append(canv(q));const s=document.createElement('span');s.innerHTML=label(q);b.append(s);b.onclick=()=>guess(o,b);b.dataset.i=q.id;$('go').append(b)}
-  $('gn').hidden=true;$('gr').textContent=`Rodada ${G.r} de 5`;prev=null;cur=null;paused=false;setO(...a);spin=!still;auto=false;$('spin').setAttribute('aria-pressed',spin);gscore()}
-function gscore(){if(G.done)return;$('gs').textContent=G.s;$('gt').textContent=`Vale ${val()} pontos agora`;$('gx').textContent=`${ptN.toLocaleString('pt-BR')} medições. Quanto antes você acertar, mais vale. Gire e corte para procurar os nós.`}
-function guess(o,b){if(G.done)return;const v=val(),ok=o.join()===G.a.join(),N=ptN,c=orbital(...G.a);G.done=true;if(ok)G.s+=v;document.querySelectorAll('#go button').forEach(x=>{x.disabled=true;if(x.dataset.i===c.id)x.classList.add('ok')});if(!ok)b.classList.add('no');
-  $('gs').textContent=G.s;$('gt').textContent=ok?`Certo: +${v} pontos com ${N.toLocaleString('pt-BR')} medições`:'Não era esse';
+  $('gn').hidden=true;$('fala').textContent='';$('gr').textContent=`Rodada ${G.r} de 5`;prev=null;cur=null;paused=false;setO(...a);spin=!still;auto=false;$('spin').setAttribute('aria-pressed',spin);gscore();topo('p-jogo')}
+function gscore(){if(G.done)return;$('gs').textContent=G.s;$('gt').textContent=`Vale ${val()} pontos agora`;$('gx').textContent=`${ptN.toLocaleString('pt-BR')} medições. As 300 primeiras são de graça; depois o prêmio cai. Errar custa ${ERRO}. Gire e corte para procurar os nós.`}
+function guess(o,b){if(G.done)return;const v=val(),ok=o.join()===G.a.join(),N=ptN,c=orbital(...G.a);G.done=true;G.s=ok?G.s+v:Math.max(0,G.s-ERRO);document.querySelectorAll('#go button').forEach(x=>{x.disabled=true;if(x.dataset.i===c.id)x.classList.add('ok')});if(!ok)b.classList.add('no');
+  $('gs').textContent=G.s;$('gt').textContent=ok?`Certo: +${v} pontos com ${N.toLocaleString('pt-BR')} medições`:`Não era esse: −${ERRO} pontos`;
   const nr=c.n-c.l-1;$('gx').textContent=`O ${c.n}${LET[c.l]} tem ${nr||'zero'} ${nr===1?'nó radial':'nós radiais'} e ${c.l||'zero'} ${c.l===1?'nó angular':'nós angulares'}: ${c.n-1} no total, sempre n − 1.`+(G.r===5?` Fim: você fez ${G.s} de 500.`:'');
-  S.mode=0;$('gn').hidden=false;$('gn').textContent=G.r<5?'Próxima rodada':'Jogar de novo';sync();sc=scT=fit(cur);B=bound(cur,sc);k=0}
-$('gn').onclick=round;
+  S.mode=0;$('gn').hidden=false;$('gn').textContent=G.r<5?'Próxima rodada':'Jogar de novo';sync();sc=scT=fit(cur);B=bound(cur,sc);k=0;$('gn').focus({preventScroll:true});$('fala').textContent=$('gt').textContent+'. '+$('gx').textContent}
+$('gn').onclick=()=>{round();$('go').firstChild.focus({preventScroll:true})};
 
 /* ---------- Abas e início ---------- */
 let kept=null;
-function go(t){if(t===S.tab&&t!=='roteiro')return;if(S.tab==='explorar')kept={...S};S.tab=t;$('cut').hidden=false;const tg=$('cut').parentNode;(t==='jogo'?$('p-jogo'):$('p-explorar')).append(tg,$('lc'));if(t!=='jogo'){$('p-explorar').insertBefore(tg,$('live'));$('p-explorar').insertBefore($('lc'),$('live'))}$('nodes').hidden=$('scale').hidden=t==='jogo';
-  if(t==='explorar'){const step=S.step;if(kept)Object.assign(S,kept,{tab:t,step});G.done=true;shelf();setO(...S.o)}else if(t==='roteiro')tour(S.step);else{G.r=G.s=0;round()}sync()}
+function go(t){if(t===S.tab&&t!=='roteiro')return;if(S.tab==='explorar')kept={...S};if(S.tab==='jogo'){spin=false;if(!G.done)G.r--}S.tab=t;$('cut').hidden=false;const tg=$('cut').parentNode;(t==='jogo'?$('p-jogo'):$('p-explorar')).append(tg,$('lc'));if(t!=='jogo'){$('p-explorar').insertBefore(tg,$('live'));$('p-explorar').insertBefore($('lc'),$('live'))}$('nodes').hidden=$('scale').hidden=t==='jogo';
+  if(t==='explorar'){const step=S.step;if(kept)Object.assign(S,kept,{tab:t,step});G.done=true;shelf();setO(...S.o)}else if(t==='roteiro')tour(S.step);else round();sync()}
 for(const t of['explorar','roteiro','jogo'])$('t-'+t).onclick=()=>go(t);
 const mq=matchMedia('(prefers-color-scheme:dark)'),theme=()=>{const a=document.documentElement.dataset.theme;dark=a?+(a==='dark'):+mq.matches;k=0};mq.addEventListener('change',theme);const mo=new MutationObserver(theme);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});theme();
 const ro=new ResizeObserver(()=>{if(cur){k=0;rule();if(!$('p-dados').hidden)chart()}});ro.observe($('stage'));ro.observe($('chart'));

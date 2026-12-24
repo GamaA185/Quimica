@@ -78,5 +78,11 @@ form{display:flex;flex-direction:column;gap:6px;font-size:15px}
 
 @media(max-width:1340px){.shelf{flex-direction:column;overflow:visible}.grp{display:flex;align-items:center;gap:10px;padding:5px 14px;overflow-x:auto}.grp>span{flex:none;width:66px}.grp+.grp{border-left:0;border-top:1px solid var(--line)}}
 @media(max-width:1180px){.lupa{width:104px}.lupa svg{width:104px;height:139px}}
-@media(max-width:900px){.app{height:auto;grid-template:auto minmax(460px,66svh) auto auto/minmax(0,1fr)}.name{left:14px}.bur{top:8px}aside{border:0;border-top:1px solid var(--line);order:4}.shelf{order:3}}
-@media(max-width:560px){.name{font-size:13px;left:10px}.name h2{font-size:27px}.erl{top:22%;max-width:30%}header h1{width:100%}aside{padding-inline:16px}.lupa{right:10px;top:10px}.torneira{left:8px;right:8px;flex-wrap:wrap;padding-left:12px}.torneira input{flex:1 1 100px}.torneira button{flex:1 0 45%}.grp{padding-inline:12px}}
+@media(max-width:560px){.name{font-size:13px;left:10px}.name h2{font-size:27px}.erl{top:22%;max-width:30%}header h1{width:100%}aside{padding-inline:16px}.lupa{right:10px;top:10px}.torneira{left:8px;right:8px;bottom:8px;gap:6px;padding:6px 6px 6px 12px}.torneira label,.torneira output{display:none}.torneira button{padding:0 11px}.grp{padding-inline:12px}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#gl:focus-visible{outline-offset:-3px}
+#p-roteiro,#p-jogo{order:-2}
+/* Em pé: a cena fica presa no topo enquanto o texto rola por baixo */
+@media(max-width:900px) and (orientation:portrait){html{scroll-padding-top:calc(max(54svh,380px) + 8px)}.app{height:auto;grid-template:auto max(54svh,380px) auto auto/minmax(0,1fr)}.stage{position:sticky;top:0;z-index:2;background:var(--bg);min-height:0}.shelf{order:3}aside{order:4;border:0;border-top:1px solid var(--line);overflow:visible}.name{left:14px}.bur{top:8px}}
+/* Deitado ou janela baixa: cena e texto lado a lado, e a página rola até a barra de baixo */
+@media(orientation:landscape) and (max-width:900px),(orientation:landscape) and (max-height:560px){.app{height:auto;grid-template:auto max(250px,calc(100svh - 54px)) auto/minmax(0,1fr) minmax(290px,min(42%,384px))}.stage{min-height:0}header{padding:4px 14px}header h1{width:auto;font-size:16px}.name{font-size:13px;left:12px}.name h2{font-size:26px}.bur{top:6px}.erl{top:31%}.lupa{top:8px;right:10px;width:84px}.lupa svg{width:84px;height:112px}.torneira{left:8px;right:8px;bottom:6px}.torneira label,.torneira output{display:none}}
