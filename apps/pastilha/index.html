@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Pastilha de catalisador</title>
+<meta name="description" content="Pastilha de catalisador cortada em 3D: veja até onde o reagente chega, o fator de efetividade, o módulo de Thiele e o projeto em casca de ovo.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,500;1,500&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<div class="app">
+<header>
+  <h1>Pastilha de catalisador <a href="../../">Química</a></h1>
+  <div class="tabs" role="tablist" aria-label="Modo">
+    <button role="tab" id="t-bancada" aria-selected="true">Bancada</button>
+    <button role="tab" id="t-roteiro" aria-selected="false">Roteiro</button>
+    <button role="tab" id="t-jogo" aria-selected="false">Jogo</button>
+  </div>
+</header>
+<main class="stage" id="stage">
+  <canvas id="gl" tabindex="0" aria-label="Pastilha cortada em 3D. Arraste ou use as setas para girar."></canvas>
+  <div class="name"><h2 id="nm"></h2><p id="desc"></p></div>
+  <div class="modos seg" id="modos"><button data-v="0">Corte</button><button data-v="1">Moléculas</button></div>
+  <div class="leg" id="leg"></div>
+</main>
+<aside>
+  <section id="p-bancada">
+    <div class="nums"><div><b id="eta"></b><span>efetividade, η</span></div><div><b id="phi"></b><span>módulo de Thiele, φ</span></div><div><b id="cen"></b><span>reagente no centro</span></div></div>
+    <p class="note" id="reg" aria-live="polite"></p>
+  </section>
+  <section id="p-roteiro" class="step" hidden><span class="note" id="rc"></span><h3 id="rt"></h3><p id="rx"></p><p class="note" id="rn"></p><div class="nav"><button id="rp">Anterior</button><button id="rq" class="main">Próxima</button></div></section>
+  <section id="p-jogo" hidden>
+    <div class="score"><span id="gr"></span><b id="gs">0</b></div>
+    <h3 id="gt" aria-live="polite"></h3><p class="note" id="gx"></p>
+    <p class="eq" id="ge"></p>
+  </section>
+  <section id="p-aj">
+    <label class="r" data-so="livre"><span id="lR"></span><output id="oR"></output><input id="iR" type="range" min="0" max="100" step="1"></label>
+    <label class="r" data-so="livre">Velocidade da reação, k<output id="ok"></output><input id="ik" type="range" min="0" max="100" step="1"></label>
+    <label class="r" data-so="livre"><span>Difusão nos poros, D<sub>e</sub></span><output id="oD"></output><input id="iD" type="range" min="0" max="100" step="1"></label>
+    <label class="r">Casca com metal<output id="oc"></output><input id="ic" type="range" min="3" max="100" step="0.5"></label>
+    <div class="nav" id="gb" hidden><button id="gok" class="main">Testar</button><button id="gn" class="main">Próxima pastilha</button></div>
+  </section>
+  <section id="p-perfil"><h3>Quanto reagente chega a cada ponto</h3><svg id="perfil" role="img" aria-label="Concentração contra posição"></svg></section>
+  <section id="p-eta"><h3>Efetividade contra módulo de Thiele</h3><svg id="geta" role="img" aria-label="Curva de efetividade"></svg><p class="note" id="en"></p></section>
+</aside>
+<nav class="shelf" id="shelf" aria-label="Forma da pastilha"><div class="grp"><span>Forma</span><div id="formas"></div></div></nav>
+</div>
+<script src="js/difusao.js"></script>
+<script src="js/roteiros.js"></script>
+<script src="js/shaders.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
