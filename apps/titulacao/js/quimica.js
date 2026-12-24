@@ -9,7 +9,7 @@ const AMOSTRAS = {
   fosforico: { nome: 'Ácido fosfórico', f: 'H₃PO₄', pKa: [2.15, 7.2, 12.35], z: 0, na: 0, cl: 0, com: 'NaOH', n: 3, especies: ['H₃PO₄', 'H₂PO₄⁻', 'HPO₄²⁻', 'PO₄³⁻'] },
   citrico: { nome: 'Ácido cítrico', f: 'H₃Cit', pKa: [3.13, 4.76, 6.4], z: 0, na: 0, cl: 0, com: 'NaOH', n: 3, especies: ['H₃Cit', 'H₂Cit⁻', 'HCit²⁻', 'Cit³⁻'] },
   amonia: { nome: 'Amônia', f: 'NH₃', pKa: [9.25], z: 1, na: 0, cl: 0, com: 'HCl', n: 1, especies: ['NH₄⁺', 'NH₃'] },
-  carbonato: { nome: 'Carbonato de sódio', f: 'Na₂CO₃', pKa: [6.35, 10.33], z: 0, na: 2, cl: 0, com: 'HCl', n: 2, especies: ['H₂CO₃', 'HCO₃⁻', 'CO₃²⁻'] },
+  carbonato: { nome: 'Carbonato de sódio', f: 'Na₂CO₃', pKa: [6.35, 10.33], z: 0, na: 2, cl: 0, com: 'HCl', n: 2, especies: ['CO₂(aq)', 'HCO₃⁻', 'CO₃²⁻'] },
 };
 
 // a e b: absorção (R, G, B) da forma ácida e da forma básica, por unidade de caminho óptico
@@ -51,8 +51,11 @@ function pHde(t, V) {
 
 const equivalencias = (t) => Array.from({ length: AMOSTRAS[t.am].n }, (_, i) => ((i + 1) * t.C * t.Va) / t.Ct);
 
-// salto de pH em ±0,1 mL ao redor da equivalência: diz se dá para enxergar
-const salto = (t, V) => Math.abs(pHde(t, V + 0.1) - pHde(t, V - 0.1));
+// salto de pH em ±1% do volume de equivalência: abaixo de 0,2 nenhum indicador marca o ponto
+const salto = (t, V) => Math.abs(pHde(t, V * 1.01) - pHde(t, V * 0.99));
+const visivel = (t, V) => salto(t, V) > 0.2;
+// o indicador cujo meio da faixa de viragem fica mais perto do pH dado
+const melhorIndicador = (p) => { const d = (i) => Math.abs((i.faixa[0] + i.faixa[1]) / 2 - p); return Object.values(INDICADORES).filter((i) => i.faixa).sort((a, b) => d(a) - d(b))[0]; };
 
 const fracBasica = (ind, pH) => 1 / (1 + 10 ** (INDICADORES[ind].pKa - pH));
 function absorcao(ind, pH) {
@@ -60,4 +63,4 @@ function absorcao(ind, pH) {
   return i.a.map((v, k) => v * (1 - x) + i.b[k] * x);
 }
 
-if (typeof module !== 'undefined') module.exports = { KW, AMOSTRAS, INDICADORES, fracoes, cargas, pHde, equivalencias, salto, fracBasica, absorcao };
+if (typeof module !== 'undefined') module.exports = { KW, AMOSTRAS, INDICADORES, fracoes, cargas, pHde, equivalencias, salto, visivel, melhorIndicador, fracBasica, absorcao };

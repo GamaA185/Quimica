@@ -2,7 +2,7 @@
 const SHADERS = {
 // cena por campos de distância; cada raio atravessa vidro e líquido em camadas
 cena: `#version 300 es
-precision highp float;precision highp int;
+precision highp float;precision highp int;precision highp sampler2D;
 out vec4 outC;
 uniform vec2 uRes;uniform int uFrame;uniform float uAcc,uDark,uLev,uValve,uDrop,uStream,uPlume,uSpin,uTime;
 uniform vec3 uBg,uAbs,uAbsP;uniform sampler2D uPrev;
@@ -35,7 +35,7 @@ vec2 solid(vec3 p){vec2 h=vec2(rbox(p-vec3(0,-.235,.02),vec3(.8,.195,.66),.07),2
   s.x-=.17;float a=uValve*1.5708,ca=cos(a),sa=sin(a);s.yz=mat2(ca,-sa,sa,ca)*s.yz;d=rbox(s,vec3(.024,.038,.17),.02);if(d<h.x)h=vec2(d,4.);
   return h;}
 float bar(vec3 p){p.y-=.085;float c=cos(uSpin),s=sin(uSpin);p.xz=mat2(c,-s,s,c)*p.xz;p.x-=clamp(p.x,-.13,.13);return length(p)-.034;}
-float box(vec3 d,vec3 c,vec3 u,vec3 v,vec2 s,float e){float k=dot(d,c);if(k<=0.)return 0.;vec3 q=d/k-c;vec2 p=abs(vec2(dot(q,u),dot(q,v)))-s;return smoothstep(e,-e,max(p.x,p.y));}
+float box(vec3 d,vec3 c,vec3 u,vec3 v,vec2 s,float e){float k=dot(d,c);if(k<=0.)return 0.;vec3 q=d/k-c;vec2 p=abs(vec2(dot(q,u),dot(q,v)))-s;return 1.-smoothstep(-e,e,max(p.x,p.y));}
 vec3 env(vec3 d){float up=d.y*.5+.5;vec3 c=mix(uBg*.5,uBg,up);vec3 u=normalize(cross(vec3(0,1,0),L)),v=cross(L,u);
   c+=vec3(5.,4.9,4.7)*box(d,L,u,v,vec2(.4,.3),.03);
   vec3 S=normalize(vec3(.93,.2,.28));u=normalize(cross(vec3(0,1,0),S));v=cross(S,u);c+=vec3(2.6,2.7,2.9)*box(d,S,u,v,vec2(.1,.85),.03);
@@ -56,7 +56,7 @@ vec3 shadeSolid(vec3 p,vec3 rd,float m){vec3 n=solidN(p),alb=vec3(.50,.505,.51);
   if(m==2.&&n.z>.8){vec2 q=p.xy-vec2(.46,-.25);float r=length(q),a=atan(q.y,q.x);if(r>.115&&r<.14&&a>-.9||r>.115&&r<.14&&a<-2.25)alb*=mix(1.,.35,step(.55,fract(a*3.2)));}
   float ao=1.;for(int i=1;i<=4;i++){float h=float(i)*.05;ao-=max(0.,h-min(solid(p+n*h).x,p.y+n.y*h-FY))*(2.2/float(i));}ao=clamp(ao,.25,1.);
   vec3 T=dot(n,L)>0.?toLight(p+n*.012):vec3(0);vec3 c=alb*(vec3(1.25)*max(dot(n,L),0.)*T+mix(uBg*.42,uBg*.8,n.y*.5+.5)*ao+.03);
-  vec3 r=reflect(rd,n);float fr=f0+(1.-f0)*pow(1.-max(dot(n,-rd),0.),5.);vec3 e=env(r);if(r.y<0.)e=mix(e,uBg*.8,.8);return c+min(e,vec3(4.))*fr*ao;}
+  vec3 r=reflect(rd,n);float fr=f0+(1.-f0)*pow(max(0.,1.-max(dot(n,-rd),0.)),5.);vec3 e=env(r);if(r.y<0.)e=mix(e,uBg*.8,.8);return c+min(e,vec3(4.))*fr*ao;}
 vec3 opaque(vec3 ro,vec3 rd){float t=0.;for(int i=0;i<70;i++){vec3 p=ro+rd*t;vec2 h=solid(p);if(h.x<.002)return shadeSolid(p,rd,h.y);t+=h.x;if(t>9.)break;}
   if(rd.y<-.001){vec3 p=ro+rd*(FY-ro.y)/rd.y;return floorCol(p);}return back(rd);}
 vec3 trace(vec3 ro,vec3 rd){vec3 col=vec3(0),T=vec3(1);
@@ -68,12 +68,12 @@ vec3 trace(vec3 ro,vec3 rd){vec3 col=vec3(0),T=vec3(1);
     if(hit==4){col+=T*floorCol(ro+rd*tf);return col;}
     vec3 p=ro+rd*t;
     if(hit==1){col+=T*shadeSolid(p,rd,m);return col;}
-    if(hit==2){vec3 n=glassN(p);if(dot(n,rd)>0.)n=-n;float nv=max(dot(n,-rd),0.),fr=.04+.96*pow(1.-nv,5.);
+    if(hit==2){vec3 n=glassN(p);if(dot(n,rd)>0.)n=-n;float nv=max(dot(n,-rd),0.),fr=.04+.96*pow(max(0.,1.-nv),5.);
       vec3 e=env(reflect(rd,n));if(reflect(rd,n).y<0.)e=mix(e,uBg*.7,.7);col+=T*min(e,vec3(5.))*fr*.85;T*=mix(vec3(.30,.36,.36),vec3(.985,.99,.99),smoothstep(0.,.5,nv))*(1.-fr*.6);
       if(p.y>1.95&&length(p.xz)<.11&&rd.z*0.+p.z>0.){float y=p.y*22.,f=abs(fract(y)-.5)/22.;float M=mod(floor(y),5.);float w=M<.5?1.1:.55;float a=atan(p.x,p.z);if(a>-.25&&a<-.25+w&&f<.004)T*=.12;}
       ro=p+rd*min(.013/max(nv,.2),.05);continue;}
     // dentro do líquido
-    vec3 n=liqN(p);if(dot(n,rd)>0.)n=-n;float nv=max(dot(n,-rd),0.),fr=.02+.98*pow(1.-nv,5.);vec3 r=reflect(rd,n);vec3 e=env(r);if(r.y<0.)e=uBg*.6;col+=T*min(e,vec3(5.))*fr;T*=1.-fr;
+    vec3 n=liqN(p);if(dot(n,rd)>0.)n=-n;float nv=max(dot(n,-rd),0.),fr=.02+.98*pow(max(0.,1.-nv),5.);vec3 r=reflect(rd,n);vec3 e=env(r);if(r.y<0.)e=uBg*.6;col+=T*min(e,vec3(5.))*fr;T*=1.-fr;
     vec3 d=refract(rd,n,1./1.33);vec3 q=p+d*.006;float len=0.;vec3 tau=vec3(0);bool stop=false;
     for(int b=0;b<3;b++){bool out_=false;
       for(int i=0;i<44;i++){float l=-liquid(q),k=bar(q);if(k<.003){vec3 en=vec2(.001,-.001).xyy;vec3 bn=normalize(vec3(bar(q+vec3(.002,0,0))-bar(q-vec3(.002,0,0)),bar(q+vec3(0,.002,0))-bar(q-vec3(0,.002,0)),bar(q+vec3(0,0,.002))-bar(q-vec3(0,0,.002))));
@@ -90,11 +90,11 @@ vec3 trace(vec3 ro,vec3 rd){vec3 col=vec3(0),T=vec3(1);
 void main(){vec2 px=gl_FragCoord.xy;sd=uint(px.x)*1973u+uint(px.y)*9277u+uint(uFrame)*26699u+1u;rnd();rnd();
   vec2 jt=uAcc>.5?vec2(rnd(),rnd()):vec2(.5),uv=(floor(px)+jt)*2./uRes-1.;float as=uRes.x/uRes.y;float k=max(1.,.62/as);uv*=vec2(as,1.)*k;
   vec3 ro=vec3(-.9,2.05,6.4),ta=vec3(.02,.70,0),f=normalize(ta-ro),rt=normalize(cross(f,vec3(0,1,0))),up=cross(rt,f);vec3 rd=normalize(f+.238*(rt*uv.x+up*uv.y));
-  vec3 col=max(trace(ro,rd),0.);if(any(isnan(col))||any(isinf(col)))col=uBg;
+  vec3 col=trace(ro,rd);if(any(isnan(col))||any(isinf(col)))col=uBg;col=max(col,0.);
   vec3 pv=uFrame>0&&uAcc>.5?texelFetch(uPrev,ivec2(px),0).rgb:vec3(0);float n=uAcc>.5?float(uFrame):0.;outC=vec4((pv*n+min(col,vec3(8.)))/(n+1.),1.);}`,
 // tom, vinheta e granulado
 tela: `#version 300 es
-precision highp float;uniform sampler2D uT;uniform vec2 uRes;out vec4 o;
+precision highp float;precision highp sampler2D;uniform sampler2D uT;uniform vec2 uRes;out vec4 o;
 void main(){vec2 u=gl_FragCoord.xy/uRes;vec3 c=texture(uT,u).rgb;vec2 q=u-.5;c*=1.-.2*dot(q,q);c=c*(1.+c*.06)/(1.+c*.16);c=pow(max(c,0.),vec3(1./2.2));
   float d=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);o=vec4(c+(d-.5)/255.,1);}`,
 };

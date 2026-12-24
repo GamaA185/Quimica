@@ -46,7 +46,7 @@ function desenhar(acc, t) {
 
 /* ---------- Bureta: gotas e jato ---------- */
 const vazao = () => (valv ? 0.04 + 1.4 * (valv / 100) ** 2.2 : 0); // mL/s
-let ultimo = 0, ema = 16, rs = 0.7, ss = 1, vis = 0, jato = 0, resto = 0, vy = 0, pendente = 0;
+let ultimo = 0, rs = 0.7, ss = 1, vis = 0, jato = 0, resto = 0, vy = 0, pendente = 0;
 function pingar() { if (S.V + pendente >= BURETA - 1e-9) return; pendente += GOTA; if (parado) return cair(); if (gotaY < -1) { gotaY = 1.43; vy = 0; fila = GOTA; } else fila += GOTA; }
 function cair() { const v = Math.min(pendente, BURETA - S.V); fila = 0; pendente = 0; gotaY = -9; somar(v); }
 function somar(v) {
@@ -56,24 +56,36 @@ function somar(v) {
 }
 function quimica() { pH = pHde(sol(), S.V); abs = absorcao(S.ind, pH); }
 let ui = 0;
+/* Nitidez em movimento: mede de 20 em 20 quadros. Baixa se estiver lento, sobe até o teto que já deu certo.
+   Se baixar três vezes não acelera, quem limita é o navegador (economia de energia): devolve a nitidez. */
+const Q = { n: 0, s: 0, teto: 0.95, antes: 0, inicio: 0, inutil: 0, fixo: false };
+function regula(ms) {
+  if (Q.fixo || ms > 700) return; Q.s += ms; if (++Q.n < 20) return; const m = Q.s / Q.n; Q.n = Q.s = 0;
+  if (m > 30) {
+    if (rs < 0.285) return; // já no mínimo: a placa é que é lenta
+    Q.inutil = Q.antes && m > Q.antes * 0.92 ? Q.inutil + 1 : 0; if (!Q.antes) Q.inicio = rs;
+    if (Q.inutil >= 3) { rs = Q.inicio; Q.fixo = true; return; }
+    Q.teto = rs; Q.antes = m; rs = Math.max(0.28, rs * 0.8);
+  } else { Q.antes = 0; if (m < 21 && rs * 1.1 < Q.teto) rs *= 1.1; }
+}
 function tick(t) {
-  requestAnimationFrame(tick); const dt = Math.min(t - ultimo, 100) || 16; ultimo = t;
+  requestAnimationFrame(tick); const bruto = t - ultimo, dt = Math.min(bruto, 100) || 16; ultimo = t;
   const q = vazao(), corre = q > 0.45; vis += ((valv ? 0.25 + 0.75 * valv / 100 : fila ? 0.2 : 0) - vis) * (1 - Math.exp(-dt * 0.015));
   jato = corre ? 0.007 + 0.011 * Math.sqrt(q / 1.4) : 0;
   if (q && S.V < BURETA) {
     if (corre) { S.V = Math.min(BURETA, S.V + q * dt / 1000); quimica(); tinta = 1; if (t - ui > 60) { ui = t; mostrar(); } if (S.V >= BURETA) { valv = 0; $('valv').value = 0; mostrar(); } }
     else { resto += q * dt / 1000; if (resto >= GOTA) { resto -= GOTA; pingar(); } }
   } else resto = 0;
-  if (gotaY > -1) { vy += dt * 0.0000042 * dt; gotaY -= vy; if (gotaY < altura(S.Va + AGUA + S.V)) cair(); }
+  if (gotaY > -1) { vy += 0.0000042 * dt; gotaY -= vy * dt; if (gotaY < altura(S.Va + AGUA + S.V)) cair(); }
   // a nuvem de cor demora mais a sumir quando o pH está perto de virar
   const viraJa = Math.abs(fracBasica(S.ind, pHde(sol(), S.V + 0.4)) - fracBasica(S.ind, pH));
   tinta *= Math.exp(-dt / (260 + 1100 * Math.min(1, viraJa * 2))); if (tinta < 0.015) tinta = 0;
   const vivo = q || gotaY > -1 || tinta || vis > 0.004; if (!vivo) vis = 0; if (vivo) { if (!parado) giro += dt * 0.02; k = 0; }
   if (!P) return;
-  if (vivo) { ema += (dt - ema) * 0.08; if (ema > 30 && rs > 0.28) { rs *= 0.86; ema = 22; } else if (ema < 18 && rs < 0.95) { rs *= 1.06; ema = 20; } }
+  if (vivo) regula(bruto);
   const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2), w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d));
-  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; k = 0; }
-  const N = flo ? 160 : 1; if (vivo || k < N) { const e = vivo ? rs : ss; alvo(Math.max(2, Math.round(w * e)), Math.max(2, Math.round(h * e))); if (!vivo && k > 3 && k < 9 && dt > 150 && ss > 0.4) { ss *= 0.75; return; } desenhar(vivo || !flo ? 0 : 1, t); k++; }
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; k = 0; ss = Math.min(1, Math.sqrt(2e6 / (w * h))); }
+  const N = flo ? 160 : 1; if (vivo || k < N) { const e = vivo ? rs : ss; alvo(Math.max(2, Math.round(w * e)), Math.max(2, Math.round(h * e))); if (!vivo && k > 3 && k < 9 && bruto > 150 && bruto < 3000 && ss > 0.3) { ss *= 0.75; return; } desenhar(vivo || !flo ? 0 : 1, t); k++; }
 }
 
 /* ---------- Lupa: leitura no menisco, crescendo para baixo ---------- */
@@ -84,6 +96,7 @@ function lupa() {
     s += `<line x1="38" x2="${g ? 84 : m ? 70 : 58}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="${g ? 2.4 : 1.4}"/>`;
     if (g) s += `<text x="90" y="${y + 7}">${i / 10}</text>`;
   }
+  $('lupa').setAttribute('aria-label', `Leitura da bureta: ${fmt(V)} mL`);
   $('lupa').innerHTML = `<defs><clipPath id="cl"><ellipse cx="66" cy="88" rx="66" ry="88"/></clipPath></defs><g clip-path="url(#cl)"><path d="M34 ${y0 - 9}Q61 ${y0 + 9} 88 ${y0 - 9}V190H34Z" fill="var(--pos)" opacity=".28"/><path d="M34 ${y0 - 9}Q61 ${y0 + 9} 88 ${y0 - 9}" fill="none" stroke="var(--pos)" stroke-width="3"/><path d="M34 0V190M88 0V190" stroke="var(--mute)" stroke-width="2"/>${s}</g>`;
 }
 
@@ -104,25 +117,31 @@ function curva() {
   if (S.V) s += `<path d="${linha(S.V)}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>`;
   s += `<circle cx="${X(S.V)}" cy="${Y(pH)}" r="6" fill="${rgb(abs)}" stroke="var(--ink)" stroke-width="2.5"/>`;
   el.setAttribute('viewBox', `0 0 ${w} ${h}`); el.innerHTML = s;
-  $('cn').textContent = (ind.faixa ? `Faixa colorida: ${ind.nome.toLowerCase()} vira entre pH ${fmt(ind.faixa[0], 1)} e ${fmt(ind.faixa[1], 1)}.` : '') + (S.der ? ' Linha azul: quanto o pH muda por mL, em escala de raiz; os picos marcam as equivalências.' : '');
+  $('cn').textContent = (ind.faixa ? `Faixa colorida: ${ind.nome.toLowerCase()} vira entre pH ${fmt(ind.faixa[0], 1)} e ${fmt(ind.faixa[1], 1)}.` : '') + (S.der ? ' Linha azul: quanto o pH muda por mL, em escala de raiz; os picos mais altos marcam as equivalências que dá para enxergar.' : '');
 }
 
 /* ---------- Textos ---------- */
+const TOL = 0.03 + 1e-9;
+// o 3º próton do fosfórico é tão fraco que o OH⁻ sobra antes de arrancá-lo
+const parcial = (i) => AMOSTRAS[S.am].com === 'NaOH' && AMOSTRAS[S.am].pKa[i] > 11;
 function regime() {
-  const t = sol(), a = AMOSTRAS[S.am], eq = equivalencias(t), V = S.V, base = a.com === 'NaOH', i = eq.findIndex((v) => V < v - 0.03), j = eq.findIndex((v) => Math.abs(V - v) <= 0.03), ord = eq.length > 1 ? `${j + 1}ª equivalência` : 'Equivalência';
-  if (j >= 0) return `${ord}: ${fmt(eq[j])} mL. ${salto(t, eq[j]) < 0.15 ? 'O pH quase não muda aqui, então nenhum indicador serve.' : 'A quantidade de titulante fecha a conta.'}`;
+  const t = sol(), a = AMOSTRAS[S.am], eq = equivalencias(t), V = S.V, base = a.com === 'NaOH', j = eq.findIndex((v) => Math.abs(V - v) <= TOL), i = eq.findIndex((v) => V < v - TOL);
+  if (j >= 0) return `${eq.length > 1 ? `${j + 1}ª equivalência` : 'Equivalência'}: ${fmt(eq[j])} mL. ${visivel(t, eq[j]) ? 'A quantidade de titulante fecha a conta.' : 'O pH quase não muda aqui, então nenhum indicador serve.'}`;
   if (i < 0) return `Passou da ${eq.length > 1 ? 'última ' : ''}equivalência: agora sobra ${a.com}.`;
   if (!V) return `Frasco com ${fmt(S.Va, 0)} mL de amostra e ${AGUA} mL de água. Titulante: ${a.com}.`;
+  if (parcial(i)) return 'O pH muda devagar porque já sobra OH⁻ livre.';
   const ini = i ? eq[i - 1] : 0, f = (V - ini) / (eq[i] - ini);
-  if (a.pKa.length) { const pk = base ? a.pKa[i] : a.pKa[a.pKa.length - 1 - i]; if (Math.abs(f - 0.5) < 0.06 && Math.abs(pk - pH) < 0.12) return `Meia equivalência: pH ≈ pKa = ${fmt(pk)}. É onde o tampão mais resiste.`; if (f > 0.1 && f < 0.9) return 'Região de tampão: o pH muda devagar.'; }
-  return eq[i] - V < 1 ? 'Quase lá: vá de gota em gota.' : base ? 'Ainda sobra ácido no frasco.' : 'Ainda sobra base no frasco.';
+  if (a.pKa.length) { const pk = base ? a.pKa[i] : a.pKa[a.pKa.length - 1 - i]; if (Math.abs(f - 0.5) < 0.06 && Math.abs(pk - pH) < 0.12) return `Meia equivalência: pH ≈ pKa = ${fmt(pk)}. É onde o tampão mais resiste.`; if (f > 0.1 && f <= 0.9) return 'Região de tampão: o pH muda devagar.'; }
+  if (f > 0.9 && !visivel(t, eq[i])) return 'Esta equivalência passa sem salto: um próton ainda não acabou e o outro já começou a sair.';
+  return f > 0.9 && eq[i] - V < 1 ? 'Quase lá: vá de gota em gota.' : base ? 'Ainda sobra ácido no frasco.' : 'Ainda sobra base no frasco.';
 }
 // a reação que predomina neste trecho da curva
 function reacao() {
-  const a = AMOSTRAS[S.am], i = equivalencias(sol()).findIndex((v) => S.V < v - 1e-9), e = a.especies, n = e.length - 1;
-  if (i < 0) return `Reação completa: ${a.com} em excesso`;
+  const a = AMOSTRAS[S.am], eq = equivalencias(sol()), i = eq.findIndex((v) => S.V < v - TOL), e = a.especies, n = e.length - 1;
+  if (parcial(i < 0 ? n - 1 : i)) return `${e[n - 1]} + OH⁻ ⇌ ${e[n]} + H₂O, só em parte`;
+  if (i < 0) return S.V > eq[eq.length - 1] + TOL ? `Reação completa: ${a.com} em excesso` : 'Reação completa, sem excesso';
   if (!a.pKa.length) return 'H⁺ + OH⁻ → H₂O';
-  return a.com === 'NaOH' ? `${e[i]} + OH⁻ → ${e[i + 1]} + H₂O` : `${e[n - i]} + H⁺ → ${e[n - i - 1]}`;
+  return a.com === 'NaOH' ? `${e[i]} + OH⁻ → ${e[i + 1]} + H₂O` : `${e[n - i]} + H⁺ → ${e[n - i - 1]}${e[n - i - 1] === 'CO₂(aq)' ? ' + H₂O' : ''}`;
 }
 function especies() {
   const a = AMOSTRAS[S.am]; $('p-esp').hidden = S.tab === 'jogo' || !a.pKa.length; if (!a.pKa.length) return;
@@ -133,18 +152,23 @@ function mostrar() {
   $('bn').textContent = a.com; $('bd').textContent = `${fmt(S.Ct, 3)} mol/L`;
   $('nm').textContent = a.f; $('desc').textContent = `${a.nome}, ${oculto ? 'concentração desconhecida' : fmt(S.C, 3) + ' mol/L'}. ${S.Va} mL + ${AGUA} mL de água${S.ind === 'nenhum' ? '' : ' + ' + INDICADORES[S.ind].nome.toLowerCase()}`;
   $('rea').textContent = reacao();
-  $('ph').textContent = fmt(pH); $('vol').textContent = fmt(S.V); $('reg').textContent = regime();
+  $('ph').textContent = fmt(pH); $('vol').textContent = fmt(S.V); { const r = (S.V >= BURETA ? 'Bureta vazia. ' : '') + regime(); if ($('reg').textContent !== r) $('reg').textContent = r; }
   $('vz').textContent = !valv ? 'fechada' : vazao() > 0.45 ? `${fmt(vazao(), 1)} mL/s` : 'gotejando';
-  $('gota').disabled = S.V >= BURETA; $('p-bancada').hidden = jogo; $('p-curva').hidden = oculto; $('p-aj').hidden = S.tab !== 'bancada'; $('teo').hidden = jogo;
+  { const fim = jogo && G.fim; $('gota').disabled = $('valv').disabled = S.V >= BURETA || fim; $('zerar').disabled = fim; } $('p-bancada').hidden = jogo; $('p-curva').hidden = oculto; $('p-aj').hidden = S.tab !== 'bancada'; $('teo').hidden = jogo;
   lupa(); if (!oculto) curva(); especies();
+}
+// rola só o grupo, e só se o botão escolhido estiver fora da vista
+function aVista(id) {
+  const b = document.querySelector(id + ' [aria-pressed=true]'), g = b && b.closest('.grp'); if (!g || !g.clientWidth) return;
+  const f = b.getBoundingClientRect(), r = g.getBoundingClientRect(); if (f.left < r.left || f.right > r.right) g.scrollLeft += f.left - r.left - (r.width - f.width) / 2;
 }
 function controles() {
   document.querySelectorAll('#ams button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === S.am)); document.querySelectorAll('#inds button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === S.ind));
   for (const t of ['bancada', 'roteiro', 'jogo']) { $('t-' + t).setAttribute('aria-selected', t === S.tab); if (t !== 'bancada') $('p-' + t).hidden = t !== S.tab; }
-  { const b = document.querySelector('#inds [aria-pressed=true]'), r = b && [b.closest('.shelf'), b.closest('.grp')].find((x) => x.scrollWidth > x.clientWidth + 2); const f = b && b.getBoundingClientRect(), g = r && r.getBoundingClientRect(); if (r && (f.left < g.left || f.right > g.right)) r.scrollLeft += b.getBoundingClientRect().left - r.getBoundingClientRect().left - r.clientWidth / 2 + 60; }
+  aVista('#ams'); aVista('#inds');
   $('g-am').hidden = S.tab === 'jogo'; $('teo').setAttribute('aria-pressed', S.teo); $('der').setAttribute('aria-pressed', S.der);
   $('iC').value = S.C; $('iVa').value = S.Va; $('iCt').value = S.Ct; $('oC').textContent = fmt(S.C, 3) + ' mol/L'; $('oVa').textContent = S.Va + ' mL'; $('oCt').textContent = fmt(S.Ct, 3) + ' mol/L';
-  const e = equivalencias(sol()), fora = e.filter((v) => v > BURETA).length; $('aviso').textContent = fora ? `${fora === e.length && e.length === 1 ? 'A equivalência não cabe' : `${fora} de ${e.length} equivalências não cabem`} na bureta de 50 mL: dilua a amostra ou use titulante mais concentrado.` : '';
+  const e = equivalencias(sol()), fora = e.filter((v) => v > BURETA).length; $('aviso').textContent = fora ? `${fora === e.length && e.length === 1 ? 'A equivalência não cabe' : `${fora} de ${e.length} equivalências não ${fora > 1 ? 'cabem' : 'cabe'}`} na bureta de 50 mL: dilua a amostra ou use titulante mais concentrado.` : '';
 }
 function fechar() { valv = 0; $('valv').value = 0; resto = fila = pendente = 0; gotaY = -9; jato = 0; }
 function novo(d = {}) { fechar(); Object.assign(S, { V: 0 }, d); tinta = 0; quimica(); k = 0; controles(); mostrar(); }
@@ -154,14 +178,13 @@ const ORDEM = Object.keys(ROTEIROS), R = { am: ORDEM[0], i: 0 };
 function passo(i, am = R.am) {
   Object.assign(R, { am, i }); const l = ROTEIROS[am], p = l[i], prox = ORDEM[ORDEM.indexOf(am) + 1];
   $('rc').textContent = `${AMOSTRAS[am].f}: parada ${i + 1} de ${l.length}`; $('rt').textContent = p.t; $('rx').textContent = p.x; $('rn').textContent = p.n;
-  $('rp').disabled = !i; $('rq').textContent = i < l.length - 1 ? 'Próxima' : prox ? `Ir para ${AMOSTRAS[prox].f}` : 'Ir para o jogo';
+  $('rp').disabled = !i && am === ORDEM[0]; $('rq').textContent = i < l.length - 1 ? 'Próxima' : prox ? `Ir para ${AMOSTRAS[prox].f}` : 'Ir para o jogo';
   novo({ C: 0.1, Ct: 0.1, Va: VOLUME[am], teo: false, der: false, ...p.s, am });
 }
-$('rp').onclick = () => passo(R.i - 1);
+$('rp').onclick = () => { const ant = ORDEM[ORDEM.indexOf(R.am) - 1]; if (R.i) passo(R.i - 1); else if (ant) passo(ROTEIROS[ant].length - 1, ant); if ($('rp').disabled) $('rq').focus(); };
 $('rq').onclick = () => { const prox = ORDEM[ORDEM.indexOf(R.am) + 1]; if (R.i < ROTEIROS[R.am].length - 1) passo(R.i + 1); else if (prox) passo(0, prox); else ir('jogo'); };
 
 /* ---------- Jogo ---------- */
-const melhor = (p) => Object.values(INDICADORES).filter((i) => i.faixa).sort((a, b) => Math.abs(a.pKa - p) - Math.abs(b.pKa - p))[0].nome.toLowerCase();
 const FASES = [
   { am: 'hcl', Va: 20, n: 1, x: 'Ácido forte: quase todo indicador serve.' },
   { am: 'acetico', Va: 20, n: 1, x: 'Ácido fraco: o pH na equivalência fica acima de 7. Escolha bem o indicador.' },
@@ -174,27 +197,29 @@ function rodada() {
   novo({ am: f.am, Va: f.Va, Ct: 0.1, C: Math.round((0.07 + Math.random() * 0.09) * 1e4) / 1e4, ind: 'nenhum', teo: false, der: false });
   $('gr').textContent = `Amostra ${G.r} de ${FASES.length}`; $('gs').textContent = G.s; $('gt').textContent = 'Descubra a concentração'; $('gx').textContent = f.x + ' Escolha o indicador, titule, leia o menisco na lupa e faça a conta.';
   $('ge').innerHTML = `C = <span><em>C<sub>t</sub> · V</em><em>${f.n > 1 ? f.n + ' · ' : ''}V<sub>a</sub></em></span>, com C<sub>t</sub> = 0,1000 mol/L e V<sub>a</sub> = ${fmt(f.Va)} mL`;
-  $('gc').value = ''; $('gf').hidden = false; $('gn').hidden = true;
+  $('gc').value = $('ger').textContent = ''; $('gf').hidden = false; $('gn').hidden = true;
 }
 $('gf').onsubmit = (e) => {
-  e.preventDefault(); if (G.fim) return; const c = parseFloat($('gc').value.replace(',', '.')); if (!(c > 0)) { $('gx').textContent = 'Digite a concentração em mol/L, como 0,1050.'; $('gc').focus(); return; }
+  e.preventDefault(); if (G.fim) return; const v = $('gc').value.trim(), c = /^(\d+([.,]\d*)?|[.,]\d+)$/.test(v) ? parseFloat(v.replace(',', '.')) : 0; if (!(c > 0)) { $('ger').textContent = 'Digite só o número, em mol/L, como 0,1050.'; $('gc').focus(); return; } $('ger').textContent = '';
   const er = Math.abs(c / S.C - 1) * 100, p = Math.max(0, Math.round(100 - Math.max(0, er - 0.5) * 10)); G.fim = true; G.s += p; fechar();
   const veq = equivalencias(sol())[G.f.n - 1], dv = S.V - veq; $('gs').textContent = G.s; $('gt').textContent = `+${p} pontos: erro de ${fmt(er, 1)}%`;
-  $('gx').textContent = `Era ${fmt(S.C, 4)} mol/L, com equivalência em ${fmt(veq)} mL. Você parou em ${fmt(S.V)} mL, ${Math.abs(dv) < 0.06 ? 'na mosca.' : `${fmt(Math.abs(dv))} mL ${dv > 0 ? 'depois' : 'antes'}.`} Bom indicador aqui: ${melhor(pHde(sol(), veq))}.` + (G.r === FASES.length ? ` Fim: ${G.s} de ${FASES.length * 100}.` : '');
-  $('gf').hidden = true; $('gn').hidden = false; $('gn').textContent = G.r < FASES.length ? 'Próxima amostra' : 'Jogar de novo'; mostrar();
+  $('gx').textContent = `Era ${fmt(S.C, 4)} mol/L, com equivalência em ${fmt(veq)} mL. Você parou em ${fmt(S.V)} mL, ${Math.abs(dv) < 0.06 ? 'na mosca.' : `${fmt(Math.abs(dv))} mL ${dv > 0 ? 'depois' : 'antes'}.`} Bom indicador aqui: ${melhorIndicador(pHde(sol(), veq)).nome.toLowerCase()}.` + (G.r === FASES.length ? ` Fim: ${G.s} de ${FASES.length * 100}.` : '');
+  $('gf').hidden = true; $('gn').hidden = false; $('gn').textContent = G.r < FASES.length ? 'Próxima amostra' : 'Jogar de novo'; mostrar(); $('gn').focus({ preventScroll: true });
 };
 $('gn').onclick = rodada;
 
 /* ---------- Controles ---------- */
-let guardado = null;
+const guardado = {};
 function ir(t) {
-  if (t === S.tab) return; if (S.tab === 'bancada') guardado = { ...S }; S.tab = t; G.fim = true;
-  if (t === 'bancada') novo({ ...(guardado || {}), tab: t }); else if (t === 'roteiro') passo(R.i); else { G.r = G.s = 0; rodada(); }
+  if (t === S.tab) return; guardado[S.tab] = { ...S, fim: G.fim }; const g = guardado[t]; S.tab = t; G.fim = true;
+  if (t === 'roteiro') passo(R.i);
+  else if (t === 'jogo' && !(g && G.r)) rodada();
+  else { const { fim, ...e } = g || {}; if (t === 'jogo') G.fim = fim; novo(e); }
 }
 for (const t of ['bancada', 'roteiro', 'jogo']) $('t-' + t).onclick = () => ir(t);
 $('ams').innerHTML = Object.entries(AMOSTRAS).map(([v, a]) => `<button data-v="${v}" title="${a.nome}">${a.f}</button>`).join('');
 $('inds').innerHTML = Object.entries(INDICADORES).map(([v, a]) => `<button data-v="${v}"><span class="sw"><i style="background:${rgb(a.a)}"></i><i style="background:${rgb(a.b)}"></i></span>${a.nome}</button>`).join('');
-$('ams').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (S.tab === 'roteiro') passo(0, b.dataset.v); else novo({ am: b.dataset.v, Va: AMOSTRAS[b.dataset.v].n > 1 ? Math.min(S.Va, 10) : 25 }); };
+$('ams').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (S.tab === 'roteiro') passo(0, b.dataset.v); else novo({ am: b.dataset.v, Va: Math.max(5, Math.min(S.Va, Math.floor(BURETA * S.Ct / (AMOSTRAS[b.dataset.v].n * S.C) + 1e-9))) }); };
 $('inds').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; S.ind = b.dataset.v; quimica(); k = 0; controles(); mostrar(); };
 $('valv').oninput = (e) => { valv = S.V >= BURETA || (S.tab === 'jogo' && G.fim) ? 0 : +e.target.value; if (!valv) e.target.value = 0; mostrar(); };
 $('gota').onclick = () => { if (!(S.tab === 'jogo' && G.fim)) pingar(); };
@@ -205,8 +230,15 @@ for (const [i, c] of [['iC', 'C'], ['iVa', 'Va'], ['iCt', 'Ct']]) $(i).oninput =
 /* ---------- Início ---------- */
 const mq = matchMedia('(prefers-color-scheme:dark)'), tema = () => { dark = +mq.matches; k = 0; }; mq.addEventListener('change', tema); tema();
 const ro = new ResizeObserver(() => { k = 0; if (!$('p-curva').hidden) curva(); }); ro.observe($('stage')); ro.observe($('curva'));
-try { if (!gl) throw Error('WebGL 2'); flo = !!gl.getExtension('EXT_color_buffer_float'); lin = !!gl.getExtension('OES_texture_float_linear'); P = prog(SHADERS.cena); D = prog(SHADERS.tela); }
-catch (e) { console.error(e); P = null; const p = document.createElement('p'); p.className = 'note'; p.textContent = 'O 3D precisa de WebGL 2. Ative a aceleração por hardware no navegador. A curva e os números continuam funcionando.'; p.style.cssText = 'position:absolute;top:45%;left:24px;right:24px'; $('stage').append(p); }
+function aviso(txt) { let p = $('fail'); if (!p) { p = document.createElement('p'); p.id = 'fail'; p.className = 'note'; $('stage').append(p); } p.textContent = txt; p.hidden = !txt; }
+function ligar() {
+  try { if (!gl) throw Error('WebGL 2'); flo = !!gl.getExtension('EXT_color_buffer_float'); lin = !!gl.getExtension('OES_texture_float_linear'); D = prog(SHADERS.tela); P = prog(SHADERS.cena); ta = []; W = H = k = 0; aviso(''); }
+  catch (e) { console.error(e); P = null; aviso('O 3D precisa de WebGL 2. Ative a aceleração por hardware no navegador. A curva e os números continuam funcionando.'); }
+}
+ligar();
+cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); P = null; aviso('A placa de vídeo reiniciou. Voltando…'); });
+cv.addEventListener('webglcontextrestored', ligar);
+{ const abas = [...document.querySelectorAll('[role=tab]')]; abas.forEach((b, i) => { b.setAttribute('aria-controls', 'p-' + b.id.slice(2)); b.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const x = abas[(i + d + abas.length) % abas.length]; x.focus(); x.click(); } }; }); }
 novo(); requestAnimationFrame(tick);
 self.__lab = { S, G, novo, ir, passo, somar, get k() { return k; }, get pH() { return pH; }, tinta(v) { tinta = v; }, abrir(v) { valv = v; } };
 }

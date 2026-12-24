@@ -2,7 +2,7 @@
 const SHADERS={
 // cena: traçado de raios no campo ψ, resina, nuvem, nós e corte
 fs:`#version 300 es
-precision highp float;precision highp int;
+precision highp float;precision highp int;precision highp sampler2D;
 out vec4 outC;
 uniform vec2 uRes,uOff;uniform int uFrame,uMode,uThumb;uniform float uAcc,uDist,uTan,uMix,uB,uNodes,uCutOn,uCutD,uDark,uQ;
 uniform mat3 uR;uniform vec3 uCutN,uBg;uniform sampler2D uPrev;
@@ -34,7 +34,7 @@ float dens(float v){return min(v*v,40.);}
 vec3 through(vec3 o,vec3 d,float n){float t0,t1;bool c;if(!span(o,d,t0,t1,c))return vec3(1);float dt=min(2.*uB/n,(t1-t0)/3.),t=t0+dt*(uAcc>.5?rnd():.5),a=0.,b=0.;
   for(int i=0;i<60;i++){if(t>t1)break;float v=F(o+d*t),w=uMode==1?dens(v)*.9:smoothstep(.8,1.1,abs(v))*5.;if(v>0.)a+=w*dt;else b+=w*dt;t+=dt;}
   vec3 k=uMode==1?vec3(1.):vec3(1.);return exp(-(1.-POS*.85)*a*k-(1.-NEG*.85)*b*k);}
-float box(vec3 d,vec3 c,vec3 u,vec3 v,vec2 s,float e){float k=dot(d,c);if(k<=0.)return 0.;vec3 q=d/k-c;vec2 p=abs(vec2(dot(q,u),dot(q,v)))-s;return smoothstep(e,-e,max(p.x,p.y));}
+float box(vec3 d,vec3 c,vec3 u,vec3 v,vec2 s,float e){float k=dot(d,c);if(k<=0.)return 0.;vec3 q=d/k-c;vec2 p=abs(vec2(dot(q,u),dot(q,v)))-s;return 1.-smoothstep(-e,e,max(p.x,p.y));}
 const vec3 L=vec3(-.473,.788,.394);
 vec3 env(vec3 d){float up=d.y*.5+.5;vec3 c=mix(uBg*.55,uBg*1.0,up);
   vec3 u=normalize(cross(vec3(0,1,0),L)),v=cross(L,u);c+=vec3(5.2,5.,4.7)*box(d,L,u,v,vec2(.42,.3),.03)*mix(1.,.75,uDark);
@@ -53,7 +53,7 @@ vec3 shadeSimple(vec3 n,float s){float l=max(dot(n,L),0.);return tint(s)*(.45+.7
 vec3 resin(vec3 w,vec3 rd,vec3 n,float s,bool cap){
   vec3 o=uR*w,alb=tint(s);float ndv=max(dot(n,-rd),0.);
   if(cap){float v=F(o),d=v*v;float g=clamp(log2(max(d,1.))/6.,0.,1.);vec3 deep=mix(alb,alb*.12,g);alb=mix(mix(alb,vec3(1),.26),deep,smoothstep(0.,.8,g+.1));
-    float q=log2(max(d,1.)),fw=fwidth(q);float ln=abs(fract(q+.5)-.5)/max(fw,1e-3);alb=mix(alb*.6,alb,smoothstep(.4,1.3,ln));}
+    float q=log2(max(d,1.));vec3 gr=grad(o)/2.5e-5;gr-=uCutN*dot(gr,uCutN);float fw=2.885*length(gr)/max(abs(v),1e-3)*uDist*uTan*2./(min(uRes.x,uRes.y)*max(ndv,.25));float ln=abs(fract(q+.5)-.5)/max(fw,1e-3);alb=mix(alb*.6,alb,smoothstep(.4,1.3,ln));}
   else{vec3 rf=uR*refract(rd,n,.7);float th=0.;for(int i=1;i<=9;i++){th+=step(1.,abs(F(o+rf*(float(i)*.085))));}th*=.085;alb=mix(mix(alb,vec3(1),.05)*1.15,alb*.66,1.-exp(-th*4.));}
   vec3 l=lightDir();float nl=max(dot(n,l),0.);vec3 sh=nl>0.?through(o+uR*n*.03,uR*l,24.):vec3(0);
   vec3 dir=vec3(2.35)*mix(1.,.95,uDark)*nl*sh;
@@ -64,7 +64,7 @@ vec3 resin(vec3 w,vec3 rd,vec3 n,float s,bool cap){
   // luz que vaza pelo corpo, como em resina
   vec3 sss=alb*alb*(.55*pow(max(dot(rd,l),0.),2.)+.16)*(uThumb==1?0.:1.);
   vec3 c=alb*(dir*.5+ind*.8)+sss;
-  float fr=.045+.955*pow(1.-ndv,5.);if(cap)fr*=.4;vec3 rr=reflect(rd,n);if(uAcc>.5)rr=normalize(rr+.035*(vec3(rnd(),rnd(),rnd())-.5));
+  float fr=.045+.955*pow(max(0.,1.-ndv),5.);if(cap)fr*=.4;vec3 rr=reflect(rd,n);if(uAcc>.5)rr=normalize(rr+.035*(vec3(rnd(),rnd(),rnd())-.5));
   float s3;bool c3;vec3 rc;float t=trace(uR*(w+n*.015),uR*rr,20.,.7,s3,c3);if(t>0.)rc=tint(s3)*.7;else{rc=env(rr);if(rr.y<0.)rc=mix(rc,uBg*.85,smoothstep(0.,-.15,rr.y));}
   return c+rc*fr*1.25;}
 void main(){
@@ -89,14 +89,13 @@ void main(){
         a=b;q=qn;if(q>=t1)break;}
       col=col*Tn+cs;alpha=max(alpha,1.-Tn);}}
   }
-  col=max(col,0.);
+  if(any(isnan(col)))col=vec3(0);col=max(col,0.);
   if(uThumb==1){col=col/(1.+.18*col);outC=vec4(pow(col,vec3(1./2.2)),alpha);return;}
-  if(any(isnan(col)))col=vec3(0);
   vec3 pv=uFrame>0&&uAcc>.5?texelFetch(uPrev,ivec2(gl_FragCoord.xy),0).rgb:vec3(0);float k=uAcc>.5?float(uFrame):0.;
   outC=vec4((pv*k+col)/(k+1.),1.);}`,
 // exibição: tom, vinheta e granulado
 ds:`#version 300 es
-precision highp float;uniform sampler2D uT;uniform vec2 uRes;out vec4 o;
+precision highp float;precision highp sampler2D;uniform sampler2D uT;uniform vec2 uRes;out vec4 o;
 void main(){vec2 u=gl_FragCoord.xy/uRes;vec3 c=texture(uT,u).rgb;vec2 q=u-.5;c*=1.-.22*dot(q,q);
   c=c*(1.+c*.06)/(1.+c*.16);c=pow(max(c,0.),vec3(1./2.2));
   float d=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);o=vec4(c+(d-.5)/255.,1);}`,

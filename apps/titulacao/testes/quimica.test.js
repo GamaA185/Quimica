@@ -2,7 +2,7 @@
 // Rode nesta pasta com: node --test testes/quimica.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { KW, AMOSTRAS, pHde, equivalencias, fracoes, salto, fracBasica, INDICADORES } = require('../js/quimica.js');
+const { KW, AMOSTRAS, pHde, equivalencias, fracoes, salto, visivel, melhorIndicador, fracBasica, INDICADORES } = require('../js/quimica.js');
 const { ROTEIROS, VOLUME } = require('../js/roteiros.js');
 
 const perto = (a, b, tol, msg) => assert.ok(Math.abs(a - b) < tol, `${msg}: ${a}, esperado ${b}`);
@@ -51,6 +51,8 @@ test('ácido fosfórico: dois saltos visíveis, o terceiro não', () => {
   const t = { am: 'fosforico', C: 0.1, Va: 10, agua: 25, Ct: 0.1 }, [a, b, c] = equivalencias(t).map((V) => salto(t, V));
   assert.deepEqual(equivalencias(t).map((v) => Math.round(v * 1e6) / 1e6), [10, 20, 30]);
   assert.ok(a > 0.3 && b > 0.3 && c < 0.05, [a, b, c].join(' '));
+  const ver = (am) => { const s = { am, C: 0.1, Va: 10, agua: 25, Ct: 0.1 }; return equivalencias(s).map((V) => visivel(s, V)); };
+  assert.deepEqual([ver('fosforico'), ver('citrico'), ver('carbonato')], [[true, true, false], [false, false, true], [true, true]]);
 });
 
 test('indicador: metade em cada forma no próprio pKa', () => perto(fracBasica('fenolftaleina', 9.4), 0.5, 1e-9, 'fração'));
@@ -71,4 +73,9 @@ test('todo número citado nos roteiros bate com o cálculo', () => {
       if (p.especies) fracoes(a.pKa, 10 ** -pHde(t, p.especies[0])).forEach((x, i) => perto(x, p.especies[1][i], 0.006, `${am}, espécie ${i}`));
     }
   }
+});
+
+test('indicador recomendado no jogo', () => {
+  const caso = (am, Va, n) => { const t = { am, C: 0.1, Va, agua: 25, Ct: 0.1 }; return melhorIndicador(pHde(t, equivalencias(t)[n - 1])).nome; };
+  assert.deepEqual([caso('acetico', 20, 1), caso('amonia', 25, 1), caso('fosforico', 10, 2), caso('carbonato', 10, 2)], ['Fenolftaleína', 'Vermelho de metila', 'Timolftaleína', 'Alaranjado de metila']);
 });
