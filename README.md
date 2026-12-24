@@ -6,6 +6,9 @@ Coisas de Engenharia Química
 
 [![Orbital 4f do hidrogênio em 3D](apps/orbitais/capa.jpg)](https://gamaa185.github.io/Quimica/apps/orbitais/)
 
+<img width="776" height="631" alt="image" src="https://github.com/user-attachments/assets/3f0bd46d-f455-4545-8f85-d65ade222e1f" />
+
+
 ## Laboratórios
 
 | Laboratório | O que dá para fazer | Feito com |
