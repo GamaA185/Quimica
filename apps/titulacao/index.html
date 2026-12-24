@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Titulação</title>
+<meta name="description" content="Bancada 3D de titulação ácido-base: abra a torneira, veja o indicador virar e a curva de pH aparecer, e descubra a concentração no jogo.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,500;1,500&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<div class="app">
+<header>
+  <h1>Titulação <a href="../../">Química</a></h1>
+  <div class="tabs" role="tablist" aria-label="Modo">
+    <button role="tab" id="t-bancada" aria-selected="true">Bancada</button>
+    <button role="tab" id="t-roteiro" aria-selected="false">Roteiro</button>
+    <button role="tab" id="t-jogo" aria-selected="false">Jogo</button>
+  </div>
+</header>
+<main class="stage" id="stage">
+  <canvas id="gl" aria-label="Bancada em 3D com bureta, frasco e agitador"></canvas>
+  <div class="name"><h2 id="nm"></h2><p id="desc"></p></div>
+  <figure class="lupa"><svg id="lupa" viewBox="0 0 132 176" role="img" aria-label="Leitura da bureta"></svg><figcaption>Bureta, em mL</figcaption></figure>
+  <div class="torneira">
+    <label for="valv">Torneira</label><input id="valv" type="range" min="0" max="100" value="0" aria-describedby="vz"><output id="vz"></output>
+    <button id="gota" class="main">1 gota</button><button id="zerar">Recomeçar</button>
+  </div>
+</main>
+<aside>
+  <section id="p-bancada">
+    <div class="ph"><div><b id="ph"></b><span>pH</span></div><div><b id="vol"></b><span>mL adicionados</span></div></div>
+    <p class="note" id="reg" aria-live="polite"></p>
+  </section>
+  <section id="p-roteiro" class="step" hidden><h3 id="rt"></h3><p id="rx"></p><p class="note" id="rn"></p><div class="nav"><button id="rp">Anterior</button><button id="rq" class="main">Próximo</button></div></section>
+  <section id="p-jogo" hidden>
+    <div class="score"><span id="gr"></span><b id="gs">0</b></div>
+    <h3 id="gt"></h3><p class="note" id="gx"></p>
+    <p class="eq" id="ge"></p>
+    <form id="gf"><label for="gc">Concentração da amostra, em mol/L</label><div class="nav"><input id="gc" inputmode="decimal" autocomplete="off" placeholder="0,0000"><button class="main" id="gok">Conferir</button></div></form>
+    <div class="nav"><button id="gn" class="main" type="button">Próxima amostra</button></div>
+  </section>
+  <section id="p-curva">
+    <div class="cab"><h3>Curva de titulação</h3><div class="tog"><button id="teo">Prever</button><button id="der">Derivada</button></div></div>
+    <svg id="curva" role="img" aria-label="pH contra volume de titulante"></svg>
+    <p class="note" id="cn"></p>
+  </section>
+  <section id="p-esp"><h3>Quem está no frasco</h3><div id="esp"></div></section>
+  <section id="p-aj">
+    <h3>Ajustes</h3>
+    <label class="r">Concentração da amostra <output id="oC"></output><input id="iC" type="range" min="0.02" max="0.2" step="0.005"></label>
+    <label class="r">Volume da amostra <output id="oVa"></output><input id="iVa" type="range" min="5" max="25" step="1"></label>
+    <label class="r">Concentração do titulante <output id="oCt"></output><input id="iCt" type="range" min="0.05" max="0.2" step="0.005"></label>
+    <p class="note" id="aviso"></p>
+  </section>
+</aside>
+<nav class="shelf" aria-label="Amostra e indicador"><div class="grp" id="g-am"><span>Amostra</span><div id="ams"></div></div><div class="grp"><span>Indicador</span><div id="inds"></div></div></nav>
+</div>
+<script src="js/quimica.js"></script>
+<script src="js/shaders.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
