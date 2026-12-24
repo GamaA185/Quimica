@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Alambique</title>
+<meta name="description" content="Laboratórios interativos de química e engenharia química que rodam no navegador.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:title" content="Alambique">
+<meta property="og:description" content="Laboratórios interativos de química e engenharia química.">
+<meta property="og:image" content="https://gamaa185.github.io/Quimica/apps/orbitais/capa.jpg">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,500;1,500&family=Schibsted+Grotesk:wght@400;700&display=swap">
+<style>
+/* Mesma família visual dos apps: cobre do alambique, ciano e vermelho das linhas do hidrogênio */
+:root{color-scheme:light;--bg:#dcdcdb;--ink:#15171a;--mute:#4b4f55;--cobre:#8f3f1c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Schibsted Grotesk",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+a{color:inherit;text-underline-offset:4px}
+:focus-visible{outline:3px solid #007c93;outline-offset:4px}
+header,main,footer{width:100%;max-width:1240px;margin:0 auto;padding-inline:max(5vw,16px)}
+header{display:flex;flex-wrap:wrap;align-items:end;gap:16px 40px;padding-top:36px;padding-bottom:24px}
+.marca{display:flex;align-items:center;gap:16px;margin-right:auto}
+.marca svg{width:clamp(58px,8vw,92px);height:auto;color:var(--cobre);flex:none}
+h1{font:italic 500 clamp(52px,8.5vw,104px)/1 "STIX Two Text","Times New Roman",serif;margin:0}
+header p{margin:0 0 8px;max-width:25em;color:var(--mute)}
+main{flex:1}
+.app{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);background:#fff;border-radius:6px;overflow:hidden}
+.app img{width:100%;height:100%;min-height:300px;max-height:580px;object-fit:cover;display:block}
+.texto{padding:clamp(20px,3vw,40px);display:flex;flex-direction:column;justify-content:center;gap:16px;align-items:start}
+h2{font:italic 500 clamp(32px,3.6vw,46px)/1.08 "STIX Two Text","Times New Roman",serif;margin:0}
+.texto p{margin:0;color:var(--mute)}
+.abrir{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:6px;background:var(--ink);color:#fff;text-decoration:none;font-weight:700}
+.abrir:hover{background:var(--cobre)}
+footer{padding-block:24px 32px;color:var(--mute);font-size:15px;display:flex;flex-wrap:wrap;gap:6px 24px}
+@media(max-width:820px){.app{grid-template-columns:minmax(0,1fr)}.app img{height:auto;aspect-ratio:5/4;min-height:0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="marca">
+    <svg viewBox="0 0 96 72" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 34C8 38 6 62 20 64H42C56 62 54 38 40 34Z" fill="currentColor"/><path d="M24 33C18 20 26 9 36 9C52 9 58 26 80 44"/><path d="M38 33C42 27 41 21 37 20"/><path d="M74 52H90L87 66H77Z"/></svg>
+    <h1>Alambique</h1>
+  </div>
+  <p>Laboratórios interativos de química e engenharia química. Abra, mexa e veja o que acontece.</p>
+</header>
+<main>
+  <article class="app">
+    <a href="apps/orbitais/" aria-label="Abrir Orbitais do hidrogênio"><img src="apps/orbitais/capa.jpg" width="1600" height="1258" alt="Orbital 4f do hidrogênio em 3D: oito lobos de resina, quatro cianos e quatro vermelhos"></a>
+    <div class="texto">
+      <h2>Orbitais do hidrogênio</h2>
+      <p>Gire, corte e compare 55 orbitais em 3D, calculados pela solução exata da equação de Schrödinger. Há um roteiro guiado e um jogo de adivinhar o orbital pelas medições.</p>
+      <a class="abrir" href="apps/orbitais/">Abrir o laboratório</a>
+    </div>
+  </article>
+</main>
+<footer><span>Feito por Andrew Gama</span><a href="https://github.com/GamaA185/Quimica">Código no GitHub</a></footer>
+</body>
+</html>
