@@ -77,7 +77,7 @@ void main(){
     if(span(O,D,t0,t1,pl)){float dt=2.*uB/uQ,t=t0+dt*(uAcc>.5?rnd():.5);
       for(int i=0;i<200;i++){if(t>t1||T.g+T.r<.01)break;vec3 p=O+D*t;float v=F(p),d=dens(v);
         if(d>.004){float a=1.-exp(-d*dt*2.6);vec3 li=vec3(1);if(d>.03){vec3 l=uR*(uAcc>.5?lightDir():L);float q=0.;for(int k=0;k<3;k++)q+=dens(F(p+l*(float(k)*.09+.05)));li=vec3(exp(-q*.12));}
-          vec3 c=tint(v)*(mix(.42,.5,uDark)+1.35*li);if(uDark>.5)c+=tint(v)*.35*min(d,3.);acc+=T*c*a;T*=1.-a;}
+          vec3 c=tint(v)*(mix(.42,.35,uDark)+mix(1.35,.85,uDark)*li);if(uDark>.5)c+=tint(v)*.06*min(d,3.);acc+=T*c*a;T*=1.-a;}
         t+=dt;}}
     alpha=1.-T.g;col=acc+(uThumb==1?vec3(0):T*back(ro,rd));
   }else{

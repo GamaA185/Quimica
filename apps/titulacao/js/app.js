@@ -174,12 +174,14 @@ function fechar() { valv = 0; $('valv').value = 0; resto = fila = pendente = 0; 
 function novo(d = {}) { fechar(); Object.assign(S, { V: 0 }, d); tinta = 0; quimica(); k = 0; controles(); mostrar(); }
 
 /* ---------- Roteiro: um por amostra (textos em roteiros.js) ---------- */
+// ao trocar de parada, o título precisa estar à vista
+function topo(id) { const a = document.querySelector('aside'); a.scrollTop = Math.max(0, $(id).offsetTop - a.offsetTop - 18); }
 const ORDEM = Object.keys(ROTEIROS), R = { am: ORDEM[0], i: 0 };
 function passo(i, am = R.am) {
   Object.assign(R, { am, i }); const l = ROTEIROS[am], p = l[i], prox = ORDEM[ORDEM.indexOf(am) + 1];
   $('rc').textContent = `${AMOSTRAS[am].f}: parada ${i + 1} de ${l.length}`; $('rt').textContent = p.t; $('rx').textContent = p.x; $('rn').textContent = p.n;
   $('rp').disabled = !i && am === ORDEM[0]; $('rq').textContent = i < l.length - 1 ? 'Próxima' : prox ? `Ir para ${AMOSTRAS[prox].f}` : 'Ir para o jogo';
-  novo({ C: 0.1, Ct: 0.1, Va: VOLUME[am], teo: false, der: false, ...p.s, am });
+  novo({ C: 0.1, Ct: 0.1, Va: VOLUME[am], teo: false, der: false, ...p.s, am }); topo('p-roteiro');
 }
 $('rp').onclick = () => { const ant = ORDEM[ORDEM.indexOf(R.am) - 1]; if (R.i) passo(R.i - 1); else if (ant) passo(ROTEIROS[ant].length - 1, ant); if ($('rp').disabled) $('rq').focus(); };
 $('rq').onclick = () => { const prox = ORDEM[ORDEM.indexOf(R.am) + 1]; if (R.i < ROTEIROS[R.am].length - 1) passo(R.i + 1); else if (prox) passo(0, prox); else ir('jogo'); };
@@ -197,7 +199,7 @@ function rodada() {
   novo({ am: f.am, Va: f.Va, Ct: 0.1, C: Math.round((0.07 + Math.random() * 0.09) * 1e4) / 1e4, ind: 'nenhum', teo: false, der: false });
   $('gr').textContent = `Amostra ${G.r} de ${FASES.length}`; $('gs').textContent = G.s; $('gt').textContent = 'Descubra a concentração'; $('gx').textContent = f.x + ' Escolha o indicador, titule, leia o menisco na lupa e faça a conta.';
   $('ge').innerHTML = `C = <span><em>C<sub>t</sub> · V</em><em>${f.n > 1 ? f.n + ' · ' : ''}V<sub>a</sub></em></span>, com C<sub>t</sub> = 0,1000 mol/L e V<sub>a</sub> = ${fmt(f.Va)} mL`;
-  $('gc').value = $('ger').textContent = ''; $('gf').hidden = false; $('gn').hidden = true;
+  $('gc').value = $('ger').textContent = ''; $('gf').hidden = false; $('gn').hidden = true; topo('p-jogo');
 }
 $('gf').onsubmit = (e) => {
   e.preventDefault(); if (G.fim) return; const v = $('gc').value.trim(), c = /^(\d+([.,]\d*)?|[.,]\d+)$/.test(v) ? parseFloat(v.replace(',', '.')) : 0; if (!(c > 0)) { $('ger').textContent = 'Digite só o número, em mol/L, como 0,1050.'; $('gc').focus(); return; } $('ger').textContent = '';

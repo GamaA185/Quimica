@@ -177,7 +177,7 @@ const TOUR=[
 {t:'Existe um lobo dentro do lobo',x:'O 3p parece um 2p maior, até você cortar. Dentro há outro par de lobos com o sinal trocado, separado por uma casca onde ψ = 0, a 6 a₀ do núcleo.',n:'Compare com o gráfico: a marca vermelha é essa casca.',s:{o:[3,1,0],mode:0,cut:true}},
 {t:'Nós contam a história toda',x:'Todo orbital tem n − 1 nós. Desses, l são angulares (planos e cones) e o resto são cascas esféricas. O 4d tem 3: dois cones e uma casca.',n:'As películas transparentes são os lugares onde ψ = 0.',s:{o:[4,2,0],mode:0,nodes:true}},
 {t:'Por que cresce tão rápido',x:'Agora a escala está travada. Do 1s ao 4f o raio médio vai de 1,5 a 18 a₀, 12 vezes. A cauda decai como e^(−r/n), n vezes mais longe. Quando l é o maior possível (1s, 2p, 3d, 4f), o pico fica a n dessas distâncias: n × n = n².',n:'Clique em 1, 2, 3, 4 e 5 na barra de níveis e veja o tamanho saltar.',s:{o:[4,3,-2],mode:0,fix:true}}];
-function tour(i){S.step=i;const T=TOUR[i];Object.assign(S,{mode:0,cut:false,nodes:false,fix:false,cd:0,p:50},T.s);S.o=[...T.s.o];paused=false;zoom=1;$('rt').textContent=T.t;$('rx').textContent=T.x;$('rn').textContent=T.n;$('rp').disabled=!i;$('rq').textContent=i<TOUR.length-1?'Próximo':'Ir para o jogo';setO(...T.s.o)}
+function tour(i){S.step=i;const T=TOUR[i];Object.assign(S,{mode:0,cut:false,nodes:false,fix:false,cd:0,p:50},T.s);S.o=[...T.s.o];paused=false;zoom=1;$('rt').textContent=T.t;$('rx').textContent=T.x;$('rn').textContent=T.n;$('rp').disabled=!i;$('rq').textContent=i<TOUR.length-1?'Próximo':'Ir para o jogo';setO(...T.s.o);document.querySelector('aside').scrollTop=0}
 $('rp').onclick=()=>tour(S.step-1);$('rq').onclick=()=>S.step<TOUR.length-1?tour(S.step+1):go('jogo');
 
 /* ---------- Jogo ---------- */
