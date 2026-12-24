@@ -21,7 +21,8 @@
 </header>
 <main class="stage" id="stage">
   <canvas id="gl" aria-label="Bancada em 3D com bureta, frasco e agitador"></canvas>
-  <div class="name"><h2 id="nm"></h2><p id="desc"></p></div>
+  <div class="name bur"><span>Na bureta</span><h2 id="bn"></h2><p id="bd"></p></div>
+  <div class="name erl"><span>No erlenmeyer</span><h2 id="nm"></h2><p id="desc"></p></div>
   <figure class="lupa"><svg id="lupa" viewBox="0 0 132 176" role="img" aria-label="Leitura da bureta"></svg><figcaption>Bureta, em mL</figcaption></figure>
   <div class="torneira">
     <label for="valv">Torneira</label><input id="valv" type="range" min="0" max="100" value="0" aria-describedby="vz"><output id="vz"></output>
@@ -31,9 +32,10 @@
 <aside>
   <section id="p-bancada">
     <div class="ph"><div><b id="ph"></b><span>pH</span></div><div><b id="vol"></b><span>mL adicionados</span></div></div>
+    <p class="rea" id="rea"></p>
     <p class="note" id="reg" aria-live="polite"></p>
   </section>
-  <section id="p-roteiro" class="step" hidden><h3 id="rt"></h3><p id="rx"></p><p class="note" id="rn"></p><div class="nav"><button id="rp">Anterior</button><button id="rq" class="main">Próximo</button></div></section>
+  <section id="p-roteiro" class="step" hidden><span class="note" id="rc"></span><h3 id="rt"></h3><p id="rx"></p><p class="note" id="rn"></p><div class="nav"><button id="rp">Anterior</button><button id="rq" class="main">Próxima</button></div></section>
   <section id="p-jogo" hidden>
     <div class="score"><span id="gr"></span><b id="gs">0</b></div>
     <h3 id="gt"></h3><p class="note" id="gx"></p>
@@ -58,6 +60,7 @@
 <nav class="shelf" aria-label="Amostra e indicador"><div class="grp" id="g-am"><span>Amostra</span><div id="ams"></div></div><div class="grp"><span>Indicador</span><div id="inds"></div></div></nav>
 </div>
 <script src="js/quimica.js"></script>
+<script src="js/roteiros.js"></script>
 <script src="js/shaders.js"></script>
 <script src="js/app.js"></script>
 </body>

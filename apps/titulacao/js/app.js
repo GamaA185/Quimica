@@ -5,7 +5,7 @@ const parado = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const GOTA = 0.05, BURETA = 50, AGUA = 25;
 
 /* ---------- Estado ---------- */
-const S = { tab: 'bancada', am: 'hcl', ind: 'fenolftaleina', C: 0.1, Va: 25, Ct: 0.1, V: 0, teo: false, der: false, passo: 0 };
+const S = { tab: 'bancada', am: 'hcl', ind: 'fenolftaleina', C: 0.1, Va: 25, Ct: 0.1, V: 0, teo: false, der: false };
 const G = { r: 0, s: 0, fim: true };
 const sol = () => ({ am: S.am, C: S.C, Va: S.Va, agua: AGUA, Ct: S.Ct });
 let valv = 0, pH = 7, abs = [0, 0, 0], tinta = 0, gotaY = -9, fila = 0, giro = 0, k = 0, dark = 0;
@@ -117,13 +117,22 @@ function regime() {
   if (a.pKa.length) { const pk = base ? a.pKa[i] : a.pKa[a.pKa.length - 1 - i]; if (Math.abs(f - 0.5) < 0.06 && Math.abs(pk - pH) < 0.12) return `Meia equivalência: pH ≈ pKa = ${fmt(pk)}. É onde o tampão mais resiste.`; if (f > 0.1 && f < 0.9) return 'Região de tampão: o pH muda devagar.'; }
   return eq[i] - V < 1 ? 'Quase lá: vá de gota em gota.' : base ? 'Ainda sobra ácido no frasco.' : 'Ainda sobra base no frasco.';
 }
+// a reação que predomina neste trecho da curva
+function reacao() {
+  const a = AMOSTRAS[S.am], i = equivalencias(sol()).findIndex((v) => S.V < v - 1e-9), e = a.especies, n = e.length - 1;
+  if (i < 0) return `Reação completa: ${a.com} em excesso`;
+  if (!a.pKa.length) return 'H⁺ + OH⁻ → H₂O';
+  return a.com === 'NaOH' ? `${e[i]} + OH⁻ → ${e[i + 1]} + H₂O` : `${e[n - i]} + H⁺ → ${e[n - i - 1]}`;
+}
 function especies() {
   const a = AMOSTRAS[S.am]; $('p-esp').hidden = S.tab === 'jogo' || !a.pKa.length; if (!a.pKa.length) return;
   const f = fracoes(a.pKa, 10 ** -pH); $('esp').innerHTML = a.especies.map((e, i) => `<div class="bar"><span>${e}</span><div><i style="width:${(f[i] * 100).toFixed(1)}%"></i></div><b>${fmt(f[i] * 100, 0)}%</b></div>`).join('');
 }
 function mostrar() {
   const a = AMOSTRAS[S.am], jogo = S.tab === 'jogo', oculto = jogo && !G.fim;
-  $('nm').textContent = a.f; $('desc').textContent = a.nome + (oculto ? ', concentração desconhecida' : `, ${fmt(S.C, 3)} mol/L`);
+  $('bn').textContent = a.com; $('bd').textContent = `${fmt(S.Ct, 3)} mol/L`;
+  $('nm').textContent = a.f; $('desc').textContent = `${a.nome}, ${oculto ? 'concentração desconhecida' : fmt(S.C, 3) + ' mol/L'}. ${S.Va} mL + ${AGUA} mL de água${S.ind === 'nenhum' ? '' : ' + ' + INDICADORES[S.ind].nome.toLowerCase()}`;
+  $('rea').textContent = reacao();
   $('ph').textContent = fmt(pH); $('vol').textContent = fmt(S.V); $('reg').textContent = regime();
   $('vz').textContent = !valv ? 'fechada' : vazao() > 0.45 ? `${fmt(vazao(), 1)} mL/s` : 'gotejando';
   $('gota').disabled = S.V >= BURETA; $('p-bancada').hidden = jogo; $('p-curva').hidden = oculto; $('p-aj').hidden = S.tab !== 'bancada'; $('teo').hidden = jogo;
@@ -140,16 +149,16 @@ function controles() {
 function fechar() { valv = 0; $('valv').value = 0; resto = fila = pendente = 0; gotaY = -9; jato = 0; }
 function novo(d = {}) { fechar(); Object.assign(S, { V: 0 }, d); tinta = 0; quimica(); k = 0; controles(); mostrar(); }
 
-/* ---------- Roteiro ---------- */
-const PASSOS = [
-  { t: 'Contar ácido com base', x: 'Cada mol de NaOH que pinga consome um mol de H⁺. Quando a conta fecha, o volume lido na bureta revela quanto ácido havia no frasco.', n: 'Abra a torneira devagar e pare quando o rosa ficar. Aqui a conta fecha em 25,00 mL.', s: { am: 'hcl', ind: 'fenolftaleina', C: 0.1, Va: 25, Ct: 0.1, V: 0, teo: false, der: false } },
-  { t: 'Duas gotas viram tudo', x: 'Estamos em 24,95 mL, uma gota antes da equivalência, com pH perto de 4,2. Mais duas gotas e ele passa de 9,8. É esse salto que faz o indicador virar de repente.', n: 'Clique em “1 gota” duas vezes e olhe o frasco.', s: { am: 'hcl', ind: 'fenolftaleina', C: 0.1, Va: 25, Ct: 0.1, V: 24.95, teo: true, der: false } },
-  { t: 'Metade do caminho dá o pKa', x: 'Com um ácido fraco, a subida é mansa no começo: ácido e sal convivem e formam um tampão. Na metade do volume, os dois estão em quantidades iguais e o pH se iguala ao pKa, 4,76.', n: 'Veja as duas barras em 50%. É assim que se mede um pKa no laboratório.', s: { am: 'acetico', ind: 'fenolftaleina', C: 0.1, Va: 25, Ct: 0.1, V: 12.5, teo: true, der: false } },
-  { t: 'O indicador errado mente', x: 'Mesmo ácido, agora com alaranjado de metila. Ele termina de virar em pH 4,4, com só 7,6 mL dos 25 necessários: 30% do valor certo.', n: 'Escolha um indicador cuja faixa colorida cruze a parte vertical da curva. Tente a fenolftaleína.', s: { am: 'acetico', ind: 'alaranjado', C: 0.1, Va: 25, Ct: 0.1, V: 7.6, teo: true, der: false } },
-  { t: 'Três prótons, dois saltos', x: 'O ácido fosfórico solta os prótons em etapas. O 1º e o 2º aparecem na curva. O 3º ácido é tão fraco (pKa 12,35) que some no meio da base.', n: 'A derivada mostra dois picos. O verde de bromocresol marca o 1º; a timolftaleína, o 2º.', s: { am: 'fosforico', ind: 'verde', C: 0.1, Va: 10, Ct: 0.1, V: 10, teo: true, der: true } },
-];
-function passo(i) { S.passo = i; const p = PASSOS[i]; $('rt').textContent = p.t; $('rx').textContent = p.x; $('rn').textContent = p.n; $('rp').disabled = !i; $('rq').textContent = i < PASSOS.length - 1 ? 'Próximo' : 'Ir para o jogo'; novo(p.s); }
-$('rp').onclick = () => passo(S.passo - 1); $('rq').onclick = () => (S.passo < PASSOS.length - 1 ? passo(S.passo + 1) : ir('jogo'));
+/* ---------- Roteiro: um por amostra (textos em roteiros.js) ---------- */
+const ORDEM = Object.keys(ROTEIROS), R = { am: ORDEM[0], i: 0 };
+function passo(i, am = R.am) {
+  Object.assign(R, { am, i }); const l = ROTEIROS[am], p = l[i], prox = ORDEM[ORDEM.indexOf(am) + 1];
+  $('rc').textContent = `${AMOSTRAS[am].f}: parada ${i + 1} de ${l.length}`; $('rt').textContent = p.t; $('rx').textContent = p.x; $('rn').textContent = p.n;
+  $('rp').disabled = !i; $('rq').textContent = i < l.length - 1 ? 'Próxima' : prox ? `Ir para ${AMOSTRAS[prox].f}` : 'Ir para o jogo';
+  novo({ C: 0.1, Ct: 0.1, Va: VOLUME[am], teo: false, der: false, ...p.s, am });
+}
+$('rp').onclick = () => passo(R.i - 1);
+$('rq').onclick = () => { const prox = ORDEM[ORDEM.indexOf(R.am) + 1]; if (R.i < ROTEIROS[R.am].length - 1) passo(R.i + 1); else if (prox) passo(0, prox); else ir('jogo'); };
 
 /* ---------- Jogo ---------- */
 const melhor = (p) => Object.values(INDICADORES).filter((i) => i.faixa).sort((a, b) => Math.abs(a.pKa - p) - Math.abs(b.pKa - p))[0].nome.toLowerCase();
@@ -180,16 +189,16 @@ $('gn').onclick = rodada;
 let guardado = null;
 function ir(t) {
   if (t === S.tab) return; if (S.tab === 'bancada') guardado = { ...S }; S.tab = t; G.fim = true;
-  if (t === 'bancada') novo({ ...(guardado || {}), tab: t }); else if (t === 'roteiro') passo(S.passo); else { G.r = G.s = 0; rodada(); }
+  if (t === 'bancada') novo({ ...(guardado || {}), tab: t }); else if (t === 'roteiro') passo(R.i); else { G.r = G.s = 0; rodada(); }
 }
 for (const t of ['bancada', 'roteiro', 'jogo']) $('t-' + t).onclick = () => ir(t);
 $('ams').innerHTML = Object.entries(AMOSTRAS).map(([v, a]) => `<button data-v="${v}" title="${a.nome}">${a.f}</button>`).join('');
 $('inds').innerHTML = Object.entries(INDICADORES).map(([v, a]) => `<button data-v="${v}"><span class="sw"><i style="background:${rgb(a.a)}"></i><i style="background:${rgb(a.b)}"></i></span>${a.nome}</button>`).join('');
-$('ams').onclick = (e) => { const b = e.target.closest('button'); if (b) novo({ am: b.dataset.v, Va: AMOSTRAS[b.dataset.v].n > 1 ? Math.min(S.Va, 10) : 25 }); };
+$('ams').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (S.tab === 'roteiro') passo(0, b.dataset.v); else novo({ am: b.dataset.v, Va: AMOSTRAS[b.dataset.v].n > 1 ? Math.min(S.Va, 10) : 25 }); };
 $('inds').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; S.ind = b.dataset.v; quimica(); k = 0; controles(); mostrar(); };
 $('valv').oninput = (e) => { valv = S.V >= BURETA || (S.tab === 'jogo' && G.fim) ? 0 : +e.target.value; if (!valv) e.target.value = 0; mostrar(); };
 $('gota').onclick = () => { if (!(S.tab === 'jogo' && G.fim)) pingar(); };
-$('zerar').onclick = () => { if (S.tab === 'roteiro') passo(S.passo); else if (!(S.tab === 'jogo' && G.fim)) novo(); };
+$('zerar').onclick = () => { if (S.tab === 'roteiro') passo(R.i); else if (!(S.tab === 'jogo' && G.fim)) novo(); };
 $('teo').onclick = () => { S.teo = !S.teo; controles(); mostrar(); }; $('der').onclick = () => { S.der = !S.der; controles(); mostrar(); };
 for (const [i, c] of [['iC', 'C'], ['iVa', 'Va'], ['iCt', 'Ct']]) $(i).oninput = (e) => novo({ [c]: +e.target.value });
 

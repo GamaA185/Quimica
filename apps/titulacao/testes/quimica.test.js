@@ -2,7 +2,8 @@
 // Rode nesta pasta com: node --test testes/quimica.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { KW, AMOSTRAS, pHde, equivalencias, fracoes, salto, fracBasica } = require('../js/quimica.js');
+const { KW, AMOSTRAS, pHde, equivalencias, fracoes, salto, fracBasica, INDICADORES } = require('../js/quimica.js');
+const { ROTEIROS, VOLUME } = require('../js/roteiros.js');
 
 const perto = (a, b, tol, msg) => assert.ok(Math.abs(a - b) < tol, `${msg}: ${a}, esperado ${b}`);
 const puro = (am, C = 0.1) => ({ am, C, Va: 25, agua: 0, Ct: 0.1 });
@@ -53,3 +54,21 @@ test('ácido fosfórico: dois saltos visíveis, o terceiro não', () => {
 });
 
 test('indicador: metade em cada forma no próprio pKa', () => perto(fracBasica('fenolftaleina', 9.4), 0.5, 1e-9, 'fração'));
+
+test('todo número citado nos roteiros bate com o cálculo', () => {
+  assert.deepEqual(Object.keys(ROTEIROS).sort(), Object.keys(AMOSTRAS).sort());
+  for (const am in ROTEIROS) {
+    const a = AMOSTRAS[am], t = { am, C: 0.1, Va: VOLUME[am], agua: 25, Ct: 0.1 }, s = a.com === 'NaOH' ? 1 : -1;
+    for (const p of ROTEIROS[am]) {
+      assert.ok(INDICADORES[p.s.ind] && p.s.V >= 0 && p.s.V <= 50, `${am}: ${p.t}`);
+      for (const [V, pH] of p.confere || []) perto(pHde(t, V), pH, 0.011, `${am} em ${V} mL`);
+      for (const [ind, ini, fim] of p.vira || []) {
+        const f = s > 0 ? INDICADORES[ind].faixa : [...INDICADORES[ind].faixa].reverse();
+        // volume em que o pH cruza cada limite da faixa de viragem
+        const cruza = (alvo) => { let x = 0, y = 50; for (let i = 0; i < 60; i++) { const m = (x + y) / 2; s * (pHde(t, m) - alvo) < 0 ? x = m : y = m; } return x; };
+        perto(cruza(f[0]), ini, 0.011, `${am}, início de ${ind}`); perto(cruza(f[1]), fim, 0.011, `${am}, fim de ${ind}`);
+      }
+      if (p.especies) fracoes(a.pKa, 10 ** -pHde(t, p.especies[0])).forEach((x, i) => perto(x, p.especies[1][i], 0.006, `${am}, espécie ${i}`));
+    }
+  }
+});
