@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Reator que dispara</title>
+<meta name="description" content="Tanque agitado com reação que solta calor, em 3D e em tempo real: partida, três estados, falta de água, oscilação e controle automático.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,500;1,500&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<div class="app">
+<header>
+  <h1>Reator que dispara <a href="../../">Química</a></h1>
+  <div class="tabs" role="tablist" aria-label="Modo">
+    <button role="tab" id="t-bancada" aria-selected="true">Bancada</button>
+    <button role="tab" id="t-roteiro" aria-selected="false">Roteiro</button>
+    <button role="tab" id="t-jogo" aria-selected="false">Jogo</button>
+  </div>
+</header>
+<main class="stage" id="stage">
+  <canvas id="gl" tabindex="0" aria-label="Reator de vidro com camisa de água, em 3D. Arraste ou use as setas para girar."></canvas>
+  <div class="name"><h2 id="nm"></h2><div class="regua" id="regua" aria-hidden="true"><i id="ag"></i><b></b></div><p id="desc"></p></div>
+  <div class="et" id="e0"><b>Entrada</b><span></span></div>
+  <div class="et" id="e1"><b>Água entra</b><span></span></div>
+  <div class="et" id="e2"><b>Água sai</b><span></span></div>
+  <div class="et" id="e3"><b>Saída</b><span></span></div>
+  <p class="aviso" id="av" hidden></p>
+  <div class="barra"><button id="pausa">Pausar</button><button id="rapido" aria-pressed="false">Acelerar</button><button id="reini">Recomeçar</button></div>
+</main>
+<aside>
+  <section id="p-roteiro" class="step" hidden><span class="note" id="rc"></span><h3 id="rt"></h3><p id="rx"></p><p class="note" id="rn"></p><div class="nav"><button id="rp">Anterior</button><button id="rq" class="main">Próxima</button></div></section>
+  <section id="p-jogo" hidden>
+    <div class="score"><span id="gr"></span><b id="gs">0</b></div>
+    <h3 id="gt" aria-live="polite"></h3><p class="note" id="gx" aria-live="polite"></p>
+    <progress id="gp" max="36" value="0" aria-label="Tempo do turno"></progress>
+    <button id="gn" class="main">Começar o turno</button>
+  </section>
+  <section id="p-num">
+    <div class="nums"><div><b id="nX"></b><span>conversão</span></div><div><b id="nG"></b><span>calor gerado, kW</span></div><div><b id="nR"></b><span>calor retirado, kW</span></div></div>
+    <p class="note" id="reg" aria-live="polite"></p>
+  </section>
+  <section id="p-agua">
+    <label class="r" for="iw">Água na camisa<output id="ow"></output><input id="iw" type="range" min="0" max="12" step="0.1"></label>
+    <div class="duplo livre"><button id="bomba" aria-pressed="false">Cortar a água</button><button id="auto" aria-pressed="false">Automático</button></div>
+    <label class="r livre" for="isp" id="lsp">Alvo do automático<output id="osp"></output><input id="isp" type="range" min="25" max="80" step="0.5"></label>
+  </section>
+  <section id="p-calor"><h3>Calor gerado e calor retirado</h3><svg id="calor" role="img" aria-label="Calor contra temperatura"></svg><p class="note" id="cn"></p></section>
+  <section id="p-aj" class="livre">
+    <label class="r" for="iT0">Temperatura da entrada<output id="oT0"></output><input id="iT0" type="range" min="5" max="45" step="1"></label>
+    <label class="r" for="iC0">Óxido na entrada<output id="oC0"></output><input id="iC0" type="range" min="1" max="5" step="0.1"></label>
+    <label class="r" for="iq">Vazão de alimentação<output id="oq"></output><input id="iq" type="range" min="4" max="18" step="0.2"></label>
+    <div class="duplo"><button id="mais">Aquecer 10 °C</button><button id="menos">Esfriar 10 °C</button></div>
+  </section>
+  <section id="p-tempo"><div class="cab"><h3 id="tt">Temperatura no tempo</h3><div class="seg" id="vista"><button data-v="0">Tempo</button><button data-v="1">Ciclo</button></div></div><svg id="tempo" role="img" aria-label="Temperatura do reator nos últimos minutos"></svg><p class="note" id="tn"></p></section>
+</aside>
+<nav class="shelf" id="shelf" aria-label="Situação"><div class="grp"><span>Situação</span><div id="sits"></div></div></nav>
+</div>
+<script src="js/reator.js"></script>
+<script src="js/roteiros.js"></script>
+<script src="js/shaders.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

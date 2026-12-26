@@ -16,4 +16,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test apps/orbitais/testes/fisica.test.js apps/orbitais/testes/ligacao.test.js apps/titulacao/testes/quimica.test.js apps/pastilha/testes/difusao.test.js
+      - run: node --test apps/orbitais/testes/fisica.test.js apps/orbitais/testes/ligacao.test.js apps/titulacao/testes/quimica.test.js apps/pastilha/testes/difusao.test.js apps/reator/testes/reator.test.js
