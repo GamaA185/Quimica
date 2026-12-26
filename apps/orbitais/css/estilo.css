@@ -34,10 +34,10 @@ header h1{font-size:18px;margin:0;font-weight:700;margin-right:auto}
 #axes text{font:italic 16px var(--serif);fill:var(--ink)}
 .rule{position:absolute;right:24px;bottom:16px;text-align:right;font-size:14px;pointer-events:none}
 #bar{height:7px;border:solid var(--ink);border-width:0 2px 2px;margin:4px 0 0 auto}
-.fab{position:absolute;right:16px;top:16px;display:flex;flex-direction:column;gap:6px;align-items:end}
+.fab{position:absolute;z-index:1;right:16px;top:16px;display:flex;flex-direction:column;gap:6px;align-items:end}
 .fab button{font-size:14px;padding:0 12px}
 #q{position:absolute;right:16px;top:168px;font-size:13px;color:var(--mute);pointer-events:none}
-@media(max-width:560px){header h1{width:100%}#axes{width:58px;height:58px}.sign span{display:block}.fab{right:10px;top:10px}#q{top:auto;bottom:58px}}
+@media(max-width:560px){header h1{width:100%}#axes{width:58px;height:58px}.sign span{display:block}.tabs{width:100%}.tabs button{flex:1 1 auto;padding:0 8px}.fab{right:10px;top:10px}#q{top:auto;bottom:58px}}
 
 aside{border-left:1px solid var(--line);overflow-y:auto;padding:18px 20px 24px;display:flex;flex-direction:column;gap:18px}
 aside section{display:flex;flex-direction:column;gap:12px}
@@ -79,7 +79,8 @@ header h1 a{color:inherit;font-weight:400;text-underline-offset:3px}
 #p-ligacao p{margin:0}
 .pr{position:absolute;left:0;top:0;pointer-events:none;font-size:13px;padding-top:12px;transform-origin:0 0;color:var(--ink);text-shadow:0 0 4px var(--bg),0 0 4px var(--bg),0 0 8px var(--bg)}
 .pr::before{content:"";position:absolute;left:50%;top:-6px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--ink);border:2px solid var(--bg)}
+@media(max-width:340px){.tabs{gap:4px}.tabs button{padding:0 3px}.fig b{font-size:18px}}
 /* Em pé: a cena fica presa no topo enquanto o texto rola por baixo */
 @media(max-width:900px) and (orientation:portrait){html{scroll-padding-top:calc(max(44svh,290px) + 8px)}.app{height:auto;grid-template:auto max(44svh,290px) auto auto/minmax(0,1fr)}.stage{position:sticky;top:0;z-index:2;background:var(--bg);min-height:0}.shelf{order:3}aside{order:4;border:0;border-top:1px solid var(--line);overflow:visible}.name{left:16px;top:8px}.sign{left:16px;bottom:10px;gap:10px}.rule{right:16px;bottom:10px}.name h2{font-size:clamp(44px,9vw,80px)}}
 /* Deitado ou janela baixa: cena e texto lado a lado, e a página rola até a barra de baixo */
-@media(orientation:landscape) and (max-width:900px),(orientation:landscape) and (max-height:560px){.app{height:auto;grid-template:auto max(250px,calc(100svh - 54px)) auto/minmax(0,1fr) minmax(290px,min(42%,384px))}.stage{min-height:0}header{padding:4px 14px}header h1{width:auto;font-size:16px}#gl{touch-action:pan-y}#q{top:auto;bottom:58px}.name h2{font-size:46px}.name p{font-size:14px}}
+@media(orientation:landscape) and (max-width:900px),(orientation:landscape) and (max-height:560px){.app{height:auto;grid-template:auto max(250px,calc(100svh - 54px)) auto/minmax(0,1fr) minmax(290px,min(42%,384px))}.stage{min-height:0}header{padding:4px 14px}header h1{width:auto;font-size:16px}#gl{touch-action:pan-y}#q{top:auto;bottom:58px}.fig{gap:8px}.fig b{font-size:17px}.seg button{font-size:15px;padding:0 3px}.name h2{font-size:46px}.name p{font-size:14px}}

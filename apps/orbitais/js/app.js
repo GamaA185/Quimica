@@ -160,13 +160,13 @@ function frase(m){if(m.par==='2ps')return m.s>0?'Os lobos se encontram de frente
 const chegou=()=>cur.s>0?Math.abs(cur.R-minA.R)<.13:cur.R>6.5;
 function painelL(){const p=PARES[cur.par],d=$('dist'),t=`${fmt(cur.R,2)} a₀ (${fmt(cur.R*ANG,2)} Å)`;minA=minA||minimo('1s',1);[d.min,d.max]=p.R;d.step=p.passo;d.value=cur.R;$('lo').textContent=t;d.setAttribute('aria-valuetext',t);$('lx').textContent=frase(cur);
   document.querySelectorAll('#ls button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===cur.s));$('ls').hidden=S.tab==='roteiro';$('lb').hidden=!p.energia;if(!solta)$('lb').textContent=!p.energia||!chegou()?'Soltar os átomos':cur.s>0?'Afastar e soltar':'Aproximar e soltar'}
-function soltar(){if(chegou())setR(cur.s>0?5:2);if(still){setR(cur.s>0?minA.R:PARES['1s'].R[1]);fim();return}prev=null;solta={v:0,t:0}}
+function soltar(){if(chegou())setR(cur.s>0?5:2);if(still||!P){setR(cur.s>0?minA.R:PARES['1s'].R[1]);fim();return}prev=null;solta={v:0,t:0}}
 const fim=()=>{$('lf').textContent=`${cur.s>0?'Os átomos pararam a':'Os átomos se afastaram até'} ${fmt(cur.R,2)} a₀.`};
 // movimento amortecido na curva de energia: não é a vibração real, só o caminho até o equilíbrio
 function passo(dt){const c=curvaE('1s'),[a,b]=PARES['1s'].R,q=cur.s>0?1:2;let R=cur.R;dt=Math.min(dt,50)/1000;solta.t+=dt;
   for(let i=0;i<8;i++){const h=dt/8,x=Math.max(0,Math.min(89.999,(R-a)/(b-a)*90)),j=x|0,F=-(c[j+1][q]-c[j][q])/(c[j+1][0]-c[j][0]);solta.v+=(F*22-solta.v*2.6)*h;solta.v=Math.max(-4,Math.min(4,solta.v));R+=solta.v*h}
   const acabou=R>=b||solta.t>1&&Math.abs(solta.v)<.03&&(cur.s>0?Math.abs(R-minA.R)<.04:R>6)||solta.t>12;if(acabou){setR(cur.s>0&&Math.abs(R-minA.R)<.1?minA.R:R);fim();return}
-  cur=molecula(cur.par,cur.s,Math.max(a,R),true);sc=scT=fit(cur);clearPts();painelL();if(!$('p-dados').hidden){chartL();infoL()}}
+  cur=molecula(cur.par,cur.s,Math.max(a,R),true);sc=scT=fit(cur);clearPts();if(S.mode===2){addPts(1500);stats()}painelL();if(!$('p-dados').hidden){chartL();infoL()}}
 function chartL(){const v=$('chart'),w=v.clientWidth||320,h=168,p=PARES[cur.par],[a,b]=p.R,T=8,Bt=h-24,X=r=>GL+(w-GL-GD)*(r-a)/(b-a),ener=p.energia,lo=ener?-2.6:0,hi=ener?7:.6,Y=e=>Bt-(Bt-T)*(e-lo)/(hi-lo);
   const cs=ener?[[curvaE('1s'),1,cur.s>0,'ligante',3.7,-2.1],[curvaE('1s'),2,cur.s<0,'antiligante',3.2,3.9]]:[[curvaE('2ps'),3,cur.par==='2ps','σ, de frente',11.3,.31],[curvaE('2pp'),3,cur.par==='2pp','π, de lado',6.5,.46]],tk=ener?[1,2,3,4,5,6]:[6,8,10,12,14,16],ty=ener?[-2,0,2,4,6]:[0,.2,.4,.6],atual=ener?cur.E:cur.S;
   let s=ty.map(e=>`<line x1="${GL}" x2="${w-GD}" y1="${Y(e)}" y2="${Y(e)}" stroke="var(--line)"/><text x="${GL-6}" y="${Y(e)+4}" text-anchor="end">${num(e).replace('-','−')}</text>`).join('')+tk.map((r,i)=>`<text x="${X(r)}" y="${h-6}" text-anchor="middle">${r}${i===tk.length-1?' a₀':''}</text>`).join('');
