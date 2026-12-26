@@ -6,15 +6,17 @@ precision highp float;precision highp int;precision highp sampler2D;
 out vec4 outC;
 uniform vec2 uRes,uOff;uniform int uFrame,uMode,uThumb;uniform float uAcc,uDist,uTan,uMix,uB,uNodes,uCutOn,uCutD,uDark,uQ;
 uniform mat3 uR;uniform vec3 uCutN,uBg;uniform sampler2D uPrev;
-uniform float uA[10];uniform vec3 uE[2],uG[2];uniform float uOdd[2],uK[2],uM0[2];uniform vec2 uM[8];
+uniform float uA[10];uniform vec3 uE[2],uG[2];uniform float uOdd[2],uK[2],uM0[2],uL[2],uH[2];uniform vec2 uM[8];
 const vec3 POS=vec3(.0,.40,.52),NEG=vec3(.80,.012,.045);
 uint sd;float rnd(){sd=sd*747796405u+2891336453u;uint w=((sd>>((sd>>28u)+4u))^sd)*277803737u;return float((w>>22u)^w)*2.3283064e-10;}
-float psi(vec3 p,int i){
+float um(vec3 p,int i){
   float r2=dot(p,p),r=sqrt(r2),z2=p.z*p.z;int k=i*5;
   float R=uA[k]+r*(uA[k+1]+r*(uA[k+2]+r*(uA[k+3]+r*uA[k+4])));
   float Q=uE[i].x+uE[i].y*z2+uE[i].z*r2+uG[i].x*z2*z2+uG[i].y*z2*r2+uG[i].z*r2*r2;
   vec2 a=p.xy,b=vec2(a.x*a.x-a.y*a.y,2.*a.x*a.y),c=vec2(b.x*a.x-b.y*a.y,b.x*a.y+b.y*a.x),d=vec2(b.x*b.x-b.y*b.y,2.*b.x*b.y);k=i*4;
   return exp(-uK[i]*r)*R*Q*mix(1.,p.z,uOdd[i])*(uM0[i]+dot(uM[k],a)+dot(uM[k+1],b)+dot(uM[k+2],c)+dot(uM[k+3],d));}
+// uL = 0: um átomo; ±1: soma ou diferença com a imagem do orbital no espelho do meio
+float psi(vec3 p,int i){return uL[i]==0.?um(p,i):um(p+vec3(0,0,uH[i]),i)+uL[i]*um(vec3(p.xy,uH[i]-p.z),i);}
 float F(vec3 p){float v=psi(p,0);if(uMix>0.)v=mix(v,psi(p,1),uMix);return v;}
 vec3 grad(vec3 p){vec2 e=vec2(.0025,-.0025);return e.xyy*F(p+e.xyy)+e.yyx*F(p+e.yyx)+e.yxy*F(p+e.yxy)+e.xxx*F(p+e.xxx);}
 bool span(vec3 o,vec3 d,out float t0,out float t1,out bool pl){

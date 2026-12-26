@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Orbitais do hidrogênio</title>
-<meta name="description" content="Laboratório 3D interativo dos orbitais do átomo de hidrogênio, calculados pela solução exata de Schrödinger na placa de vídeo.">
+<meta name="description" content="Laboratório 3D dos orbitais do hidrogênio, pela solução exata de Schrödinger, e da ligação entre dois átomos: ligante, antiligante, σ e π.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,500;1,500&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="css/estilo.css">
@@ -14,6 +14,7 @@
   <h1>Orbitais do hidrogênio <a href="../../">Química</a></h1>
   <div class="tabs" role="tablist" aria-label="Modo">
     <button role="tab" id="t-explorar" aria-selected="true">Explorar</button>
+    <button role="tab" id="t-ligacao" aria-selected="false">Ligação</button>
     <button role="tab" id="t-roteiro" aria-selected="false">Roteiro</button>
     <button role="tab" id="t-jogo" aria-selected="false">Jogo</button>
   </div>
@@ -21,8 +22,9 @@
 <main class="stage" id="stage">
   <canvas id="gl" tabindex="0" aria-label="Orbital em 3D. Arraste ou use as setas para girar, role para aproximar."></canvas>
   <div class="name"><h2 id="nm">4f</h2><p id="desc">Calculando a função de onda…</p></div>
-  <div class="fab"><button id="spin" aria-pressed="false">Girar</button><button id="photo" hidden>Foto em 4K</button><button id="full">Tela cheia</button><span id="q"></span></div>
+  <div class="fab"><button id="spin" aria-pressed="false">Girar</button><button id="photo" hidden>Foto em 4K</button><button id="full">Tela cheia</button></div><span id="q"></span>
   <div class="sign"><svg id="axes" viewBox="-42 -42 84 84" aria-hidden="true"></svg><div id="leg"><span><span class="dot" style="background:var(--pos)"></span><b>ψ &gt; 0</b></span> <span><span class="dot" style="background:var(--neg)"></span><b>ψ &lt; 0</b></span></div></div>
+  <span class="pr" id="pa" hidden>próton</span><span class="pr" id="pb" hidden>próton</span>
   <div class="rule"><span id="barl"></span><div id="bar"></div></div>
 </main>
 
@@ -36,14 +38,20 @@
     <div class="nav" id="live" hidden><button id="pause">Pausar</button><button id="clear">Recomeçar</button></div>
     <div class="fig" id="stats" hidden></div>
   </section>
-  <section id="p-roteiro" class="step" hidden><h3 id="rt"></h3><p id="rx"></p><p class="note" id="rn"></p><div class="nav"><button id="rp">Anterior</button><button id="rq" class="main">Próximo</button></div></section>
+  <section id="p-ligacao" hidden>
+    <div class="seg" id="ls"><button data-v="1">Ligante: soma</button><button data-v="-1">Antiligante: cancela</button></div>
+    <label class="r" for="dist">Distância entre os prótons <output id="lo"></output><input id="dist" type="range"></label>
+    <p id="lx"></p><span class="sr" id="lf" aria-live="polite"></span>
+    <button id="lb">Soltar os átomos</button>
+  </section>
+  <section id="p-roteiro" class="step" hidden><p class="note" id="rg"></p><h3 id="rt"></h3><p id="rx"></p><p class="note" id="rn"></p><div class="nav"><button id="rp">Anterior</button><button id="rq" class="main">Próximo</button></div></section>
   <section id="p-jogo" hidden>
     <div class="score"><span id="gr"></span><b id="gs">0</b></div>
     <h3 id="gt"></h3><span class="sr" id="fala" aria-live="polite"></span><p class="note" id="gx"></p>
     <div class="opts" id="go"></div><button id="gn" class="main">Próxima rodada</button>
   </section>
   <section id="p-dados">
-    <h3>Onde o elétron costuma estar</h3>
+    <h3 id="ct">Onde o elétron costuma estar</h3>
     <svg id="chart" role="img" aria-label="Probabilidade radial"></svg>
     <p class="note" id="cn"></p>
     <div class="fig" id="nums"></div>
@@ -54,6 +62,7 @@
 </div>
 
 <script src="js/fisica.js"></script>
+<script src="js/ligacao.js"></script>
 <script src="js/shaders.js"></script>
 <script src="js/app.js"></script>
 </body>
