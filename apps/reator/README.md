@@ -17,6 +17,8 @@ A reação é óxido de propileno + água → propilenoglicol, de 1ª ordem no �
 
 $$\frac{dC}{dt} = \frac{C_0 - C}{\tau} - kC, \qquad \frac{dT}{dt} = \frac{T_0 - T}{\tau} + \frac{(-\Delta H)}{\rho c_p}\,kC - \frac{K(w)}{\rho c_p V}\,(T - T_a), \qquad k = k_0\,e^{-E/RT}$$
 
+A conversão mostrada é a fração do óxido que está saindo como glicol. Ela não dá salto quando você muda a concentração da entrada.
+
 A água da camisa esquenta no caminho, então K(w) = w·c·(1 − e^(−UA/(w·c))): com muita água, quem limita é a parede.
 
 Nos encontros das curvas de calor, a linearização diz se o reator para ali sozinho (círculo cheio) ou não (vazado). O controlador é um PI que mexe na vazão de água.
@@ -28,7 +30,7 @@ Nos encontros das curvas de calor, a linearização diz se o reator para ali soz
 | Limite de 82 °C | 355 K (180 °F) | exemplo da partida do mesmo CSTR, no mesmo livro |
 | V, UA, disco de ruptura | 1,2 m³, 8 kW/K, 100 °C | escolhidos para este site |
 
-**Simplificações:** mistura perfeita, volume constante, calor de reação e propriedades constantes, sem calor acumulado na camisa e no aço, sem evaporação. Acima de 82 °C o óxido evaporaria e o modelo perde precisão. A cor do líquido é um código de temperatura: a mistura de verdade é transparente. Não serve para projeto nem para operar um reator real.
+**Simplificações:** mistura perfeita, volume constante, calor de reação e propriedades constantes, sem calor acumulado na camisa e no aço, sem evaporação. O livro evita passar de 82 °C por causa de reações paralelas e de dano ao equipamento; acima disso o modelo perde precisão. A cor do líquido é um código de temperatura: a mistura de verdade é transparente. Não serve para projeto nem para operar um reator real.
 
 | Arquivo | Conteúdo |
 | :-- | :-- |

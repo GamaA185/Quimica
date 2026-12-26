@@ -27,6 +27,13 @@ test('passo de tempo não muda o resultado', () => {
   a = R.avancar(p, ...a, 10); for (let i = 0; i < 10000; i++) b = R.avancar(p, ...b, 0.001);
   perto(a[0], b[0], 1e-4, 'C'); perto(a[1], b[1], 1e-2, 'T');
 });
+test('conversão fica entre 0 e 100% e não salta quando a entrada muda', () => {
+  const x = new R.Planta(BASE, 'quente'), a = x.X; x.p.C0 = 1; perto(x.X, a, 1e-12, 'sem salto');
+  // glicol pela equação dele, dP/dt = kC − P/τ, integrada à parte
+  let P = x.glicol; for (let i = 0; i < 6000; i++) { const C = x.C, T = x.T; if (i === 3000) x.p.C0 = 5; x.passo(0.01); P += 0.01 * ((R.kT(T) * C + R.kT(x.T) * x.C) / 2 - P / R.tau(x.p)); assert.ok(x.X >= 0 && x.X <= 1); }
+  perto(x.glicol, P, 0.02, 'glicol');
+  assert.equal(new R.Planta(BASE, [0, 70, 0]).X, 0); assert.equal(new R.Planta(BASE, 'frio').X, 0);
+});
 test('camisa: nunca passa de UA e cresce com a água', () => { let a = 0; for (let w = 0.2; w <= 12; w += 0.2) { const k = R.troca(w); assert.ok(k > a && k < R.REA.UA); a = k; } });
 
 for (const [nome, sit] of Object.entries(SITUACOES)) sit.roteiro.forEach((s, i) => test(`roteiro ${nome} ${i + 1}: ${s.t}`, () => {

@@ -45,7 +45,7 @@ function desenhar(mix, solta) { // solta: imagem parada, com sombra suave por so
 }
 
 /* ---------- Laço ---------- */
-let ultimo = 0, rs = 0.7, ss = 1, naTela = true, lento = 0, corAntes = '';
+let ultimo = 0, pintou = 0, mexia = false, rs = 0.7, ss = 1, naTela = true, lento = 0, corAntes = '';
 new IntersectionObserver((e) => (naTela = e[0].isIntersecting)).observe(cv);
 /* Nitidez em movimento: mede de 20 em 20 quadros. Baixa se estiver lento, sobe até o teto que já deu certo.
    Se baixar três vezes não acelera, quem limita é o navegador (economia de energia): devolve a nitidez. */
@@ -74,7 +74,8 @@ function tick(t) {
   const mexe = !parado && (anda || (S.x.rompeu && vapor < 0.999)); if (mexe) { giro += dt / 1000; fluxo += dt / 1000 * Math.min(S.x.p.w, S.x.bomba) * 0.9; }
   const v0 = vapor; vapor = S.x.rompeu ? (parado ? 1 : Math.min(1, vapor + dt / 900)) : 0; if (v0 !== vapor) k = Math.min(k, 1);
   const c = css(cor(S.x.Tc)) + (S.x.Tc > REA.limite) + (Math.min(S.x.p.w, S.x.bomba) > 0) + S.x.p.q; if (c !== corAntes) { corAntes = c; if (!mexe) k = 0; }
-  const giraCena = drag || alvoR, ativo = mexe || giraCena; if (ativo) regula(bruto);
+  const giraCena = drag || alvoR, ativo = mexe || giraCena; if (mexia && !ativo) k = 0; mexia = ativo; // ao parar, refaz a imagem em nitidez total
+  if (ativo) regula(bruto); const passou = t - pintou; if (mexe && !giraCena && passou < 30) return; pintou = t; // só o agitador girando: 30 quadros por segundo bastam e poupam bateria
   const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2), w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d));
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; k = 0; ss = Math.min(1, Math.sqrt(1.8e6 / (w * h))); etiquetas(); }
   if (giraCena) etiquetas();
@@ -83,7 +84,7 @@ function tick(t) {
   if (!ativo && k > 3 && k < 9 && bruto > 150 && bruto < 3000 && ss > 0.3) { ss *= 0.75; return; }
   if (ativo && k > 1e6) k = 10;
   // em movimento mistura poucos quadros, o que suaviza as bordas; parado, acumula
-  desenhar(!flo || giraCena ? 1 : mexe ? lim(dt / 55, 0.22, 1) : 1 / (k + 1), flo && !ativo); k++;
+  desenhar(!flo || giraCena ? 1 : mexe ? lim(passou / 75, 0.3, 1) : 1 / (k + 1), flo && !ativo); k++;
 }
 
 /* ---------- Etiquetas presas na cena ---------- */
@@ -94,7 +95,11 @@ function etiquetas() {
   const cx = document.querySelector('.name'), nd = cx.offsetLeft + cx.offsetWidth + 8, nb = cx.offsetTop + cx.offsetHeight + 4, ba = document.querySelector('.barra'), postas = []; // a leitura de temperatura tem prioridade
   PONTOS.forEach(([p, lado], i) => {
     const e = $('e' + i), v = p.map((a, j) => a - o[j]), pr = dot(v, f), X = r.width / 2 * (1 + dot(v, rt) / (pr * TAN * z * as)), Y = r.height / 2 * (1 - dot(v, up) / (pr * TAN * z)), w = e.offsetWidth, h = e.offsetHeight, x = lim(X - w / 2, 6, r.width - w - 6); let y = lim(Y + (lado < 0 ? -h - 12 : 12), 4, r.height - h - 4); if (x < nd && y < nb) y = Math.max(nb, Y + 12); if (x + w > ba.offsetLeft - 6 && y + h > ba.offsetTop - 4) y = ba.offsetTop - h - 4;
-    for (let q; (q = postas.find((q) => x < q[0] + q[2] && q[0] < x + w && y < q[1] + q[3] && q[1] < y + h)) && q[1] - h - 3 > nb;) y = q[1] - h - 3; postas.push([x, y, w, h]); // uma etiqueta sobe se cair em cima de outra
+    // se cair sobre outra etiqueta, a leitura ou os botões, vai para a altura livre mais próxima
+    const bate = (v) => v < 2 || v + h > r.height - 2 || (x < nd && v < nb) || (x + w > ba.offsetLeft - 6 && v + h > ba.offsetTop - 2) || postas.some((q) => x < q[0] + q[2] && q[0] < x + w && v < q[1] + q[3] && q[1] < v + h);
+    if (bate(y)) { const livre = [nb, ba.offsetTop - h - 4, ...postas.flatMap((q) => [q[1] - h - 3, q[1] + q[3] + 3])].filter((v) => !bate(v)).sort((a, b) => Math.abs(a - y) - Math.abs(b - y)); y = livre[0] ?? null; }
+    e.style.visibility = y === null ? 'hidden' : ''; if (y === null) return; // sem lugar livre: some até a cena girar
+    postas.push([x, y, w, h]);
     e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
   });
 }
@@ -120,7 +125,7 @@ function vivo() {
   $('desc').textContent = `minuto ${fmt(x.t, 0)}`;
   $('nX').textContent = `${fmt(x.X * 100, 0)}%`; $('nG').textContent = x.rompeu ? '–' : kW(a.g); $('nR').textContent = x.rompeu ? '–' : kW(a.r);
   const r = estado(); if (r !== ultReg) $('reg').textContent = ultReg = r;
-  $('ow').textContent = x.bomba === 0 ? 'sem água' : `${fmt(x.p.w)} kg/s`; if (document.activeElement !== $('iw') || x.ctrl !== null) $('iw').value = x.p.w; $('iw').setAttribute('aria-valuetext', $('ow').textContent);
+  $('ow').textContent = x.bomba === 0 ? 'sem água' : `${fmt(x.p.w)} kg/s`; $('iw').value = x.p.w; $('iw').setAttribute('aria-valuetext', $('ow').textContent);
   const et = x.rompeu ? ['fechada', 'parada', 'parada', 'fechada'] : [`óxido em água, ${fmt(x.p.T0, 0)} °C`, a.w > 0 ? `${fmt(x.p.Ta, 0)} °C, ${fmt(a.w)} kg/s` : 'parada', a.w > 0 ? `${fmt(som, 0)} °C` : 'parada', `${fmt(x.X * 100, 0)}% convertido`];
   let mudou = false; et.forEach((t, i) => { const s = $('e' + i).lastElementChild; if (s.textContent !== t) { s.textContent = t; mudou = true; } }); if (mudou) etiquetas();
   if (S.tab === 'jogo') { $('gp').value = x.t; $('gs').textContent = G.s + (G.on ? G.t.pontos : 0); }

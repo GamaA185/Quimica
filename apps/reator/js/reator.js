@@ -63,16 +63,20 @@ function controle(e, dt, est) {
   return s;
 }
 /* A planta no tempo: vale para a tela, o roteiro, o jogo e os testes.
-   eventos: [minuto, mudanças, aviso]; bomba: vazão máxima de água que existe naquele momento. */
+   M: óxido + glicol no tanque; segue só a alimentação, porque a reação troca um pelo outro.
+   ini pode ser [C, T, M]; sem M, vale a alimentação atual. eventos: [minuto, mudanças, aviso]; bomba: vazão máxima de água que existe naquele momento. */
 class Planta {
   constructor(p, ini = 'frio', ctrl = null) {
     Object.assign(this, { p: { ...p }, t: 0, ctrl, est: { i: 0 }, bomba: PI.max, rompeu: false, eventos: [], pico: -99, hist: [] });
     const r = regimes(p), g = { quente: r[r.length - 1], meio: r[1] || r[0] }[ini];
     [this.C, this.T] = g ? [g.C, g.T] : ini === 'frio' ? [p.C0, p.T0 + ZERO] : [ini[0], ini[1] + ZERO];
+    this.M = Array.isArray(ini) ? ini[2] ?? p.C0 : p.C0;
     if (ctrl !== null) this.ligar(ctrl);
   }
   get Tc() { return this.T - ZERO; }
-  get X() { return 1 - this.C / this.p.C0; }
+  get glicol() { return Math.max(0, this.M - this.C); }
+  // parte do óxido que está saindo já convertida; não depende da alimentação do momento
+  get X() { return this.M > 1e-9 ? this.glicol / this.M : 0; }
   // entra em automático sem dar tranco na válvula
   ligar(sp) { this.ctrl = sp; this.est.i = (this.p.w - PI.base) / PI.Kc * PI.Ti - (this.Tc - sp) * PI.Ti; }
   passo(dt) {
@@ -80,7 +84,7 @@ class Planta {
       const h = Math.min(0.05, falta);
       while (this.eventos.length && this.eventos[0][0] <= this.t + 1e-9) { const [, m, txt] = this.eventos.shift(), { bomba, ...q } = m; Object.assign(this.p, q); if (bomba !== undefined) this.bomba = bomba; if (txt) this.aviso = txt; }
       if (this.ctrl !== null) this.p.w = controle(this.Tc - this.ctrl, h, this.est);
-      [this.C, this.T] = avancar({ ...this.p, w: Math.min(this.p.w, this.bomba) }, this.C, this.T, h); this.t += h;
+      [this.C, this.T] = avancar({ ...this.p, w: Math.min(this.p.w, this.bomba) }, this.C, this.T, h); this.M = this.p.C0 + (this.M - this.p.C0) * Math.exp(-h / tau(this.p)); this.t += h;
       this.pico = Math.max(this.pico, this.Tc); if (this.Tc >= REA.disco) { this.rompeu = true; this.T = REA.disco + ZERO; this.pico = REA.disco; }
       if (!this.hist.length || this.t - this.hist[this.hist.length - 1][0] >= 0.1) { this.hist.push([this.t, this.Tc, this.X]); if (this.hist.length > 1300) this.hist.shift(); }
     }
@@ -91,7 +95,7 @@ class Planta {
 const TURNO = 36;
 const TURNOS = [
   { nome: 'Sol e chuva', p: { q: 10, C0: 4, T0: 20, Ta: 20, w: 8 }, dica: 'Quanto mais quente, mais produto. Mas acima de 82 °C nada conta.', ev: [[8, { T0: 29 }, 'Bateu sol no tanque de alimentação: a entrada subiu para 29 °C.'], [22, { T0: 12 }, 'Chuva forte: a entrada caiu para 12 °C.']] },
-  { nome: 'Carga forte', p: { q: 10, C0: 3.4, T0: 24, Ta: 20, w: 4 }, dica: 'A concentração da alimentação vai mudar.', ev: [[10, { C0: 4.3 }, 'Tambor novo: a alimentação subiu de 3,4 para 4,3 kmol/m³.']] },
+  { nome: 'Carga forte', folga: 0.95, p: { q: 10, C0: 3.4, T0: 24, Ta: 20, w: 4 }, dica: 'A concentração da alimentação vai mudar.', ev: [[10, { C0: 4.3 }, 'Tambor novo: a alimentação subiu de 3,4 para 4,3 kmol/m³.']] },
   { nome: 'Bomba em manutenção', folga: 0.94, p: { q: 10, C0: 4, T0: 20, Ta: 20, w: 5 }, dica: 'A bomba de água vai parar no minuto 14, por 2 minutos. Prepare o reator antes.', ev: [[11, {}, 'Faltam 3 minutos para a bomba parar.'], [14, { bomba: 0 }, 'Bomba parada: sem água na camisa.'], [16, { bomba: 12 }, 'A bomba voltou.']] },
   { nome: 'Pedido urgente', p: { q: 8, C0: 4, T0: 22, Ta: 20, w: 4 }, dica: 'A vazão vai subir. Água demais agora pode apagar o reator.', ev: [[10, { q: 15 }, 'Pedido urgente: a vazão foi de 8 para 15 m³/h.']] },
   { nome: 'Reator nervoso', ini: [2.4, 37], folga: 0.87, p: { q: 6, C0: 4, T0: 20, Ta: 20, w: 8 }, dica: 'Com esta vazão ele sobe e desce sozinho. Descubra a água que o acalma.', ev: [[22, { Ta: 28 }, 'A torre de resfriamento perdeu força: a água agora chega a 28 °C.']] },
@@ -101,8 +105,8 @@ class Turno {
   constructor(i) { const g = TURNOS[i]; this.g = g; this.planta = new Planta(g.p, g.ini || 'quente'); this.planta.eventos = g.ev.map((e) => [...e]); this.bom = 0; }
   passo(dt) {
     for (let falta = Math.min(dt, TURNO - this.planta.t); falta > 1e-9; falta -= 0.05) {
-      const x = this.planta, h = Math.min(0.05, falta), f = x.p.q / 60 * h * x.p.C0;
-      if (x.rompeu) x.t += h; else x.passo(h); if (!x.rompeu && x.Tc <= REA.limite) this.bom += f * x.X;
+      const x = this.planta, h = Math.min(0.05, falta), f = x.p.q / 60 * h;
+      if (x.rompeu) x.t += h; else x.passo(h); if (!x.rompeu && x.Tc <= REA.limite) this.bom += f * x.glicol;
     }
     return this;
   }
