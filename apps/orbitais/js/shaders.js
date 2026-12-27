@@ -6,7 +6,7 @@ precision highp float;precision highp int;precision highp sampler2D;
 out vec4 outC;
 uniform vec2 uRes,uOff;uniform int uFrame,uMode,uThumb;uniform float uAcc,uDist,uTan,uMix,uB,uNodes,uCutOn,uCutD,uDark,uQ;
 uniform mat3 uR;uniform vec3 uCutN,uBg;uniform sampler2D uPrev;
-uniform float uA[10];uniform vec3 uE[2],uG[2];uniform float uOdd[2],uK[2],uM0[2],uL[2],uH[2];uniform vec2 uM[8];
+uniform float uA[10];uniform vec3 uE[2],uG[2];uniform float uOdd[2],uK[2],uM0[2],uL[2],uH[2];uniform vec2 uM[8];uniform vec3 uZ[2];
 const vec3 POS=vec3(.0,.40,.52),NEG=vec3(.80,.012,.045);
 uint sd;float rnd(){sd=sd*747796405u+2891336453u;uint w=((sd>>((sd>>28u)+4u))^sd)*277803737u;return float((w>>22u)^w)*2.3283064e-10;}
 float um(vec3 p,int i){
@@ -16,13 +16,16 @@ float um(vec3 p,int i){
   vec2 a=p.xy,b=vec2(a.x*a.x-a.y*a.y,2.*a.x*a.y),c=vec2(b.x*a.x-b.y*a.y,b.x*a.y+b.y*a.x),d=vec2(b.x*b.x-b.y*b.y,2.*b.x*b.y);k=i*4;
   return exp(-uK[i]*r)*R*Q*mix(1.,p.z,uOdd[i])*(uM0[i]+dot(uM[k],a)+dot(uM[k+1],b)+dot(uM[k+2],c)+dot(uM[k+3],d));}
 // uL = 0: um átomo; ±1: soma ou diferença com a imagem do orbital no espelho do meio
-float psi(vec3 p,int i){return uL[i]==0.?um(p,i):um(p+vec3(0,0,uH[i]),i)+uL[i]*um(vec3(p.xy,uH[i]-p.z),i);}
+// uZ.z > 0: par 1s, com a onda de cada átomo deformada pelo outro próton (Guillemin-Zener)
+float psi(vec3 p,int i){if(uZ[i].z>0.){float r=dot(p.xy,p.xy),a=p.z+uH[i],b=p.z-uH[i];a=sqrt(r+a*a);b=sqrt(r+b*b);return uZ[i].z*(exp(-uZ[i].x*a-uZ[i].y*b)+uL[i]*exp(-uZ[i].x*b-uZ[i].y*a));}
+  return uL[i]==0.?um(p,i):um(p+vec3(0,0,uH[i]),i)+uL[i]*um(vec3(p.xy,uH[i]-p.z),i);}
 float F(vec3 p){float v=psi(p,0);if(uMix>0.)v=mix(v,psi(p,1),uMix);return v;}
 vec3 grad(vec3 p){vec2 e=vec2(.0025,-.0025);return e.xyy*F(p+e.xyy)+e.yyx*F(p+e.yyx)+e.yxy*F(p+e.yxy)+e.xxx*F(p+e.xxx);}
-bool span(vec3 o,vec3 d,out float t0,out float t1,out bool pl){
-  pl=false;float b=dot(o,d),c=dot(o,o)-uB*uB,h=b*b-c;if(h<0.)return false;h=sqrt(h);t0=max(-b-h,0.);t1=-b+h;
+bool span2(vec3 o,vec3 d,float rb,out float t0,out float t1,out bool pl){
+  pl=false;float b=dot(o,d),c=dot(o,o)-rb*rb,h=b*b-c;if(h<0.)return false;h=sqrt(h);t0=max(-b-h,0.);t1=-b+h;
   if(uCutOn>.5){float dn=dot(d,uCutN),s=uCutD-dot(o,uCutN);if(abs(dn)<1e-5){if(s<0.)return false;}else{float t=s/dn;if(dn>0.)t1=min(t1,t);else if(t>t0){t0=t;pl=true;}}}
   return t1>t0;}
+bool span(vec3 o,vec3 d,out float t0,out float t1,out bool pl){return span2(o,d,uB,t0,t1,pl);}
 // devolve t (<0 = nada), sinal e se bateu na tampa do corte
 float trace(vec3 o,vec3 d,float n,float j,out float s,out bool cap){
   float t0,t1;cap=false;s=1.;if(!span(o,d,t0,t1,cap))return -1.;
@@ -86,6 +89,10 @@ void main(){
     float s=1.;bool cap=false;float t=-1.;if(uMode==0)t=trace(O,D,uQ,uAcc>.5?rnd()*.9+.1:1.,s,cap);
     if(t>0.){vec3 w=ro+rd*t;vec3 g;if(cap)g=uCutN;else{g=normalize(grad(uR*w))*-s;}vec3 n=g*uR;if(!cap&&dot(n,rd)>0.)n=normalize(n-rd*dot(n,rd)*1.02);col=resin(w,rd,n,s,cap);alpha=1.;}
     else col=uThumb==1?vec3(0):back(ro,rd);
+    // na ligação, um véu mostra a parte da nuvem que fica fora da superfície: ela se junta antes das peças
+    if(uL[0]!=0.&&uMode==0&&uThumb==0){float t0,t1;bool pl;float rb=uB*1.7;if(span2(O,D,rb,t0,t1,pl)){if(t>0.)t1=min(t1,t);float dt=2.*rb/(uAcc>.5?64.:34.),q=t0+dt*(uAcc>.5?rnd():.5);vec3 cs=vec3(0);float Tn=1.;
+      for(int i=0;i<70;i++){if(q>t1)break;vec3 p=O+D*q;float v=F(p),d=min(v*v,1.)*(1.-smoothstep(.75,1.,length(p)/rb)),al=1.-exp(-d*dt*1.5);cs+=Tn*al*tint(v)*mix(1.15,.5,uDark);Tn*=1.-al;q+=dt;}
+      col=col*Tn+cs;}}
     if(uNodes>.5&&uMode!=2){float t0,t1;bool pl;if(span(O,D,t0,t1,pl)){if(t>0.)t1=min(t1,t);float dt=2.*uB/70.,q=t0+1e-4,a=F(O+D*q);vec3 cs=vec3(0);float Tn=1.;
       for(int i=0;i<90;i++){float qn=min(q+dt,t1);float b=F(O+D*qn);if(a*b<0.){float u=q,v=qn;for(int k=0;k<6;k++){float h=.5*(u+v);if(F(O+D*h)*a>0.)u=h;else v=h;}vec3 p=O+D*u;vec3 n=normalize(grad(p));float e=1.-abs(dot(n,D));float al=(.13+.62*e*e*e)*smoothstep(uB,uB*.9,length(p));cs+=Tn*al*mix(vec3(.10,.11,.13),vec3(.85),uDark);Tn*=1.-al;}
         a=b;q=qn;if(q>=t1)break;}

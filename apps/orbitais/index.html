@@ -42,7 +42,7 @@
     <div class="seg" id="ls"><button data-v="1">Ligante: soma</button><button data-v="-1">Antiligante: cancela</button></div>
     <label class="r" for="dist">Distância entre os prótons <output id="lo"></output><input id="dist" type="range"></label>
     <p id="lx"></p><span class="sr" id="lf" aria-live="polite"></span>
-    <button id="lb">Soltar os átomos</button>
+    <div class="par2"><button id="lb">Soltar os átomos</button><button id="lq" hidden>Tirar energia</button></div>
   </section>
   <section id="p-roteiro" class="step" hidden><p class="note" id="rg"></p><h3 id="rt"></h3><p id="rx"></p><p class="note" id="rn"></p><div class="nav"><button id="rp">Anterior</button><button id="rq" class="main">Próximo</button></div></section>
   <section id="p-jogo" hidden>
@@ -51,6 +51,7 @@
     <div class="opts" id="go"></div><button id="gn" class="main">Próxima rodada</button>
   </section>
   <section id="p-dados">
+    <div id="p-perfil" hidden><h3 id="pt">As duas ondas ao longo do eixo</h3><svg id="perfil" role="img" aria-label="Onda de cada átomo, tracejada, e a soma das duas, cheia"></svg><p class="note">Tracejadas: cada átomo. Cheia: a soma. Pontos: os prótons.</p></div>
     <h3 id="ct">Onde o elétron costuma estar</h3>
     <svg id="chart" role="img" aria-label="Probabilidade radial"></svg>
     <p class="note" id="cn"></p>

@@ -32,12 +32,12 @@ function tex(w,h,f){const t=gl.createTexture(),lin=temLin&&f!==2;gl.bindTexture(
 function targets(w,h){if(w===W&&h===H)return;ta.forEach(t=>t.free());ta=[tex(w,h),tex(w,h)];W=w;H=h;k=0}
 
 // dobra escala S e nível c nos coeficientes: campo = ψ(S·p)/√c, superfície em |campo|=1
-function pack(o,s,d){if(o.lig){const p=pack(o.atomo,s,d/(o.c*o.c));p.L=o.s;p.H=o.h/s;return p}const c=1/Math.sqrt(d),a=new Float32Array(5),E=new Float32Array(3),G=new Float32Array(3),M=new Float32Array(8),q=o.l-Math.abs(o.m);
+function pack(o,s,d){if(o.lig){const p=pack(o.atomo,s,d/(o.c*o.c));p.L=o.s;p.H=o.h/s;if(o.a)p.Z=[o.P*s,o.Q*s,o.c/Math.sqrt(d)];return p}const c=1/Math.sqrt(d),a=new Float32Array(5),E=new Float32Array(3),G=new Float32Array(3),M=new Float32Array(8),q=o.l-Math.abs(o.m);
   o.a.forEach((v,i)=>a[i]=v*s**(i+o.l)*c);const b=o.b;if(q<2)E[0]=b[0];else if(q<4){E[1]=b[0];E[2]=b[1]}else G.set(b);
-  const m=Math.abs(o.m);if(m)M[(m-1)*2+(o.m<0?1:0)]=1;return{a,E,G,M,odd:q%2,K:s/o.n,m0:m?0:1,L:0,H:0}}
+  const m=Math.abs(o.m);if(m)M[(m-1)*2+(o.m<0?1:0)]=1;return{a,E,G,M,odd:q%2,K:s/o.n,m0:m?0:1,L:0,H:0,Z:[0,0,0]}}
 function field(u,x,y){const two=(f)=>{const p=f(x),q=f(y||x);const r=new Float32Array(p.length*2);r.set(p);r.set(q,p.length);return r};
   gl.uniform1fv(u.uA,two(v=>v.a));gl.uniform3fv(u.uE,two(v=>v.E));gl.uniform3fv(u.uG,two(v=>v.G));gl.uniform2fv(u.uM,two(v=>v.M));
-  gl.uniform1fv(u.uOdd,[x.odd,(y||x).odd]);gl.uniform1fv(u.uK,[x.K,(y||x).K]);gl.uniform1fv(u.uM0,[x.m0,(y||x).m0]);gl.uniform1fv(u.uL,[x.L,(y||x).L]);gl.uniform1fv(u.uH,[x.H,(y||x).H])}
+  gl.uniform1fv(u.uOdd,[x.odd,(y||x).odd]);gl.uniform1fv(u.uK,[x.K,(y||x).K]);gl.uniform1fv(u.uM0,[x.m0,(y||x).m0]);gl.uniform1fv(u.uL,[x.L,(y||x).L]);gl.uniform1fv(u.uH,[x.H,(y||x).H]);gl.uniform3fv(u.uZ,two(p=>p.Z))}
 const cutN=o=>{if(o.lig)return[1,0,0];const M=Math.abs(o.m),f=o.m<0?Math.PI/2/M:0;return[-Math.sin(f),Math.cos(f),0]};
 const BG=()=>dark?[.030,.031,.037]:[.80,.80,.785];
 const TAN=.262,dist=()=>4.7/zoom;
@@ -85,14 +85,14 @@ const Q={n:0,s:0,teto:.97,antes:0,inicio:0,inutil:0,fixo:false};
 function regula(ms){if(Q.fixo||ms>700)return;Q.s+=ms;if(++Q.n<20)return;const m=Q.s/Q.n;Q.n=Q.s=0;
   if(m>30){if(rs<.285)return;Q.inutil=Q.antes&&m>Q.antes*.92?Q.inutil+1:0;if(!Q.antes)Q.inicio=rs;if(Q.inutil>=3){rs=Q.inicio;Q.fixo=true;return}Q.teto=rs;Q.antes=m;rs=Math.max(.28,rs*.8)}
   else{Q.antes=0;if(m<21&&rs*1.1<Q.teto)rs*=1.1}}
-function moving(){return solta||drag||spin||qT||prev||Math.abs(sc-scT)>.0015*scT||Math.hypot(...vel)>.0004}
+function moving(){return solta||indo||drag||spin||qT||prev||Math.abs(sc-scT)>.0015*scT||Math.hypot(...vel)>.0004}
 function size(m){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),w=Math.max(2,Math.round(r.width*d)),h=Math.max(2,Math.round(r.height*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;k=0;ss=Math.min(1,Math.sqrt(2.4e6/(w*h)));rule()}const s=m?rs:ss;targets(Math.max(2,Math.round(w*s)),Math.max(2,Math.round(h*s)))}
 function tick(t){requestAnimationFrame(tick);const bruto=t-last,dt=Math.min(bruto,100)||16;last=t;if(!cur||!P)return;
   if(tq.length&&!job){for(let i=0,e=performance.now();i<4&&tq.length&&performance.now()-e<14;i++)nextThumb()}
   if(!naTela&&!job)return;
   if(job){photoStep();return}
   const m=moving();
-  if(m){if(solta)passo(dt);if(auto&&(giro+=dt)>2e4){spin=auto=false;$('spin').setAttribute('aria-pressed',false)}
+  if(m){if(solta)passo(dt);if(indo)desliza(dt);if(auto&&(giro+=dt)>2e4){spin=auto=false;$('spin').setAttribute('aria-pressed',false)}
     if(spin&&!drag&&!qT)quat=qn(qm(qa(0,1,0,dt*.00032),quat));
     if(!drag&&Math.hypot(...vel)>.0004){quat=qn(qm(qm(qa(0,1,0,vel[0]*dt/16),qa(1,0,0,vel[1]*dt/16)),quat));vel=vel.map(v=>v*.93**(dt/16))}
     if(qT){const f=1-Math.exp(-dt*.007);let d=quat.reduce((s,v,i)=>s+v*qT[i],0);const g=d<0?-1:1;quat=qn(quat.map((v,i)=>v+(qT[i]*g-v)*f));if(Math.abs(d)>.999995){quat=qT;qT=null}}
@@ -121,7 +121,7 @@ function protons(r){const L=cur?.lig,m=mat(quat),el=.13,D=dist(),e=[0,Math.sin(e
 
 /* ---------- Gráfico radial ---------- */
 let probe=null,seen='';
-function chart(){if(cur.lig)return chartL();const v=$('chart'),w=v.clientWidth||320,h=168,o=cur,x1=S.fix?FIX*1.2:Math.min(o.rmax,o.level(.985).reach*1.12),L=4,R=w-6,T=20,Bt=h-24,X=r=>L+(R-L)*r/x1,Y=p=>Bt-(Bt-T)*p/o.pmax;
+function chart(){$('p-perfil').hidden=!cur.lig;if(cur.lig){perfil();return chartL()}const v=$('chart'),w=v.clientWidth||320,h=168,o=cur,x1=S.fix?FIX*1.2:Math.min(o.rmax,o.level(.985).reach*1.12),L=4,R=w-6,T=20,Bt=h-24,X=r=>L+(R-L)*r/x1,Y=p=>Bt-(Bt-T)*p/o.pmax;
   let d='';for(let i=0;i<=260;i++){const r=x1*i/260;d+=`${i?'L':'M'}${X(r).toFixed(1)} ${Y((r*Rnl(o,r))**2).toFixed(1)}`}
   const st=[1,2,5,10,20].find(s=>x1/s<=6)||10,tk=[];for(let r=0;r<x1*.97;r+=st)tk.push(r);
   const mx=X(o.mean),end=mx>w*.62;
@@ -146,41 +146,53 @@ function info(){const o=cur,M=Math.abs(o.m),nr=o.n-o.l-1,secret=S.tab==='jogo'&&
   $('why').textContent=(o.l?`Nós angulares: ${parts.join(' e ')}. `:'Sem nós angulares: é uma esfera. ')+(nr?`${nr>1?`${nr} cascas esféricas vazias separam`:'1 casca esférica vazia separa'} as camadas de dentro e de fora; corte a peça para ver.`:`Com l máximo para n = ${o.n}, o pico fica exatamente em n² = ${o.n**2} a₀.`)}
 
 /* ---------- Ligação ---------- */
-const ABAS=['explorar','ligacao','roteiro','jogo'],GL=34,GD=8;let solta=null,estante='',minA=null;
+const ABAS=['explorar','ligacao','roteiro','jogo'],GL=34,GD=8;let solta=null,indo=null,viu=false,estante='',minA=null;const LENTA=6; // câmera lenta: 6 fs por segundo
+
 const PISTA={'L1s+':'Duas esferas que viram uma só, sem plano vazio: é o ligante σ do 1s.','L1s-':'Um plano vazio separa duas esferas: é o antiligante σ* do 1s.','L2ps+':'Há pontos de sobra no meio e dois lobos menores por fora, tudo sobre o eixo: é o σ do 2p.','L2ps-':'Os pontos fogem do meio para as pontas, sobre o eixo: é o σ* do 2p.','L2pp+':'Vazio sobre o eixo e cheio dos dois lados, sem corte no meio: é o π.','L2pp-':'Quatro lobos: vazio sobre o eixo e também no plano do meio. É o π*.'};
-function setL(par,s,R,face=true){const o=molecula(par,s,R??PARES[par].R0);solta=null;if(cur&&cur.id!==o.id&&!still){prev=cur;prev.sc=sc;mix=0}else prev=null;cur=o;if(S.tab!=='jogo')S.lig={par,s,R:o.R};if(estante!=='l')shelfL();sc=scT=fit(o);clearPts();if(face)aim();sync()}
-function setR(R){const[a,b]=PARES[cur.par].R;solta=null;prev=null;cur=molecula(cur.par,cur.s,Math.max(a,Math.min(b,R)));S.lig={par:cur.par,s:cur.s,R:cur.R};sc=scT=fit(cur);clearPts();sync()}
+function setL(par,s,R,face=true){solta=indo=null;const o=molecula(par,s,R??PARES[par].R0);if(cur&&cur.id!==o.id&&!still){prev=cur;prev.sc=sc;mix=0}else prev=null;cur=o;if(S.tab!=='jogo')S.lig={par,s,R:o.R};if(estante!=='l')shelfL();sc=scT=fit(o);clearPts();if(face)aim();sync()}
+// leva os átomos até outra distância sem dar salto; depois() roda na chegada
+function vai(R,depois){if(still||!P){setR(R);depois?.();return}solta=null;prev=null;indo={de:cur.R,para:R,t:0,T:500+260*Math.min(5,Math.abs(R-cur.R)/PARES[cur.par].R0*2),depois}}
+function desliza(dt){const g=indo,x=Math.min(1,(g.t+=dt)/g.T),e=x*x*(3-2*x);if(x>=1){indo=null;setR(g.para);g.depois?.();return}quadro(g.de+(g.para-g.de)*e)}
+function setR(R){const[a,b]=PARES[cur.par].R;solta=indo=null;prev=null;cur=molecula(cur.par,cur.s,Math.max(a,Math.min(b,R)));S.lig={par:cur.par,s:cur.s,R:cur.R};sc=scT=fit(cur);clearPts();sync()}
 function shelfL(){estante='l';const L=$('list');L.textContent='';lazy.length=0;for(const p in PARES){const d=document.createElement('div');d.className='sub';d.innerHTML=`<i>${PARES[p].nome}</i>`;
   for(const s of[1,-1]){const o=molecula(p,s,PARES[p].R0),b=document.createElement('button');b.dataset.i=o.id;b.append(canv(o));const t=document.createElement('span');t.innerHTML=label(o);b.append(t);b.setAttribute('aria-label',`${PARES[p].nome}, ${s>0?'ligante':'antiligante'}`);b.onclick=()=>setL(p,s,cur.par===p?cur.R:PARES[p].R0);d.append(b)}L.append(d)}L.scrollLeft=0;seen=''}
 function frase(m){if(m.par==='2ps')return m.s>0?'Os lobos se encontram de frente, sobre o eixo: ligação σ. A sobreposição é máxima a 9 a₀.':'De frente, mas com sinais opostos: a onda se anula no plano do meio. É o antiligante σ*.';
   if(m.par==='2pp')return m.s>0?'Os lobos se encontram de lado, fora do eixo: ligação π. Sobre o eixo a chance continua zero.':'De lado e com sinais opostos: o eixo fica vazio e o plano do meio também. É o antiligante π*.';
-  if(m.s<0)return'As ondas se cancelam no meio. A energia fica acima da dos átomos separados em qualquer distância: eles se empurram.';
+  if(solta&&m.s>0)return solta.atrito?'Perdendo energia a cada vaivém: os átomos assentam no fundo do poço.':'Eles passam do ponto e voltam. Sem perder energia, vibram para sempre: a ligação só se firma se algo levar energia embora.';if(solta)return'Com pouco elétron no meio, os prótons se repelem e a molécula se desfaz em poucos femtossegundos.';if(m.s<0)return'As ondas se cancelam no meio. A energia fica acima da dos átomos separados em qualquer distância: eles se empurram.';
   const d=m.R-minA.R;return Math.abs(d)<.13?`Fundo do poço: a molécula é estável aqui. Separar os átomos custa ${fmt(-minA.E,2)} eV.`:d<0?m.E>0?'Perto demais: a repulsão entre os prótons já deixa a energia acima da dos átomos separados.':'Perto demais: a repulsão entre os prótons empurra os átomos de volta.':m.R>6?'Longe assim, um átomo quase não sente o outro.':'As ondas se somam no meio e o elétron puxa os dois prótons: aproximar baixa a energia.'}
 // de onde soltar: se já está parado no fim do caminho, volta um pouco antes
 const chegou=()=>cur.s>0?Math.abs(cur.R-minA.R)<.13:cur.R>6.5;
+const FREIO=.09; // 1/fs, quando algo tira energia da molécula
 function painelL(){const p=PARES[cur.par],d=$('dist'),t=`${fmt(cur.R,2)} a₀ (${fmt(cur.R*ANG,2)} Å)`;minA=minA||minimo('1s',1);[d.min,d.max]=p.R;d.step=p.passo;d.value=cur.R;$('lo').textContent=t;d.setAttribute('aria-valuetext',t);$('lx').textContent=frase(cur);
-  document.querySelectorAll('#ls button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===cur.s));$('ls').hidden=S.tab==='roteiro';$('lb').hidden=!p.energia;if(!solta)$('lb').textContent=!p.energia||!chegou()?'Soltar os átomos':cur.s>0?'Afastar e soltar':'Aproximar e soltar'}
-function soltar(){if(chegou())setR(cur.s>0?5:2);if(still||!P){setR(cur.s>0?minA.R:PARES['1s'].R[1]);fim();return}prev=null;solta={v:0,t:0}}
+  document.querySelectorAll('#ls button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===cur.s));$('ls').hidden=S.tab==='roteiro';$('lb').hidden=!p.energia;$('lb').textContent=solta?'Parar':!p.energia||!chegou()?'Soltar os átomos':cur.s>0?'Afastar e soltar':'Aproximar e soltar';$('lq').hidden=!p.energia||cur.s<0||!solta;$('lq').setAttribute('aria-pressed',!!solta?.atrito)}
+function soltar(){if(solta){setR(cur.R);return}const vaiSoltar=()=>{if(still||!P){setR(cur.s>0?minA.R:PARES['1s'].R[1]);fim();return}prev=indo=null;solta={R:cur.R,v:0,t:0,atrito:0,E:cur.E};painelL()};chegou()?vai(cur.s>0?5:2,vaiSoltar):vaiSoltar()}
 const fim=()=>{$('lf').textContent=`${cur.s>0?'Os átomos pararam a':'Os átomos se afastaram até'} ${fmt(cur.R,2)} a₀.`};
-// movimento amortecido na curva de energia: não é a vibração real, só o caminho até o equilíbrio
-function passo(dt){const c=curvaE('1s'),[a,b]=PARES['1s'].R,q=cur.s>0?1:2;let R=cur.R;dt=Math.min(dt,50)/1000;solta.t+=dt;
-  for(let i=0;i<8;i++){const h=dt/8,x=Math.max(0,Math.min(89.999,(R-a)/(b-a)*90)),j=x|0,F=-(c[j+1][q]-c[j][q])/(c[j+1][0]-c[j][0]);solta.v+=(F*22-solta.v*2.6)*h;solta.v=Math.max(-4,Math.min(4,solta.v));R+=solta.v*h}
-  const acabou=R>=b||solta.t>1&&Math.abs(solta.v)<.03&&(cur.s>0?Math.abs(R-minA.R)<.04:R>6)||solta.t>12;if(acabou){setR(cur.s>0&&Math.abs(R-minA.R)<.1?minA.R:R);fim();return}
-  cur=molecula(cur.par,cur.s,Math.max(a,R),true);sc=scT=fit(cur);clearPts();if(S.mode===2){addPts(1500);stats()}painelL();if(!$('p-dados').hidden){chartL();infoL()}}
-function chartL(){const v=$('chart'),w=v.clientWidth||320,h=168,p=PARES[cur.par],[a,b]=p.R,T=8,Bt=h-24,X=r=>GL+(w-GL-GD)*(r-a)/(b-a),ener=p.energia,lo=ener?-2.6:0,hi=ener?7:.6,Y=e=>Bt-(Bt-T)*(e-lo)/(hi-lo);
-  const cs=ener?[[curvaE('1s'),1,cur.s>0,'ligante',3.7,-2.1],[curvaE('1s'),2,cur.s<0,'antiligante',3.2,3.9]]:[[curvaE('2ps'),3,cur.par==='2ps','σ, de frente',11.3,.31],[curvaE('2pp'),3,cur.par==='2pp','π, de lado',6.5,.46]],tk=ener?[1,2,3,4,5,6]:[6,8,10,12,14,16],ty=ener?[-2,0,2,4,6]:[0,.2,.4,.6],atual=ener?cur.E:cur.S;
+// um quadro com outra distância: grade rápida e só o que muda na tela
+function quadro(R){const[a,b]=PARES[cur.par].R;cur=molecula(cur.par,cur.s,Math.max(a,Math.min(b,R)),true);sc=scT=fit(cur);clearPts();if(S.mode===2){addPts(1500);stats()}painelL();if(!$('p-dados').hidden){chartL();perfil();infoL()}}
+// movimento real em câmera lenta: massa do próton, força da curva de energia e, se pedido, um freio
+function passo(dt){const e=solta,f=Math.min(dt,50)/1000*LENTA;e.t+=f;mover(e,cur.s,f,e.atrito);e.E=total(e,cur.s);
+  if(e.R>=PARES['1s'].R[1]){setR(7);fim();return}if(cur.s>0&&e.E-minA.E<.004){setR(minA.R);fim();return}quadro(e.R)}
+function chartL(){const v=$('chart'),w=v.clientWidth||320,h=168,p=PARES[cur.par],[a,b]=p.R,T=8,Bt=h-24,X=r=>GL+(w-GL-GD)*(r-a)/(b-a),ener=p.energia,lo=ener?-3.2:0,hi=ener?cur.s>0?4:10:.6,Y=e=>Bt-(Bt-T)*(e-lo)/(hi-lo);
+  const cs=ener?[[curvaE('1s'),1,cur.s>0,'ligante',3.7,-2.6],[curvaE('1s'),2,cur.s<0,'antiligante',3.5,cur.s>0?3:4.4]]:[[curvaE('2ps'),3,cur.par==='2ps','σ, de frente',11.3,.31],[curvaE('2pp'),3,cur.par==='2pp','π, de lado',6.5,.46]],tk=ener?[1,2,3,4,5,6]:[6,8,10,12,14,16],ty=ener?cur.s>0?[-2,0,2,4]:[0,5,10]:[0,.2,.4,.6],atual=ener?cur.E:cur.S;
   let s=ty.map(e=>`<line x1="${GL}" x2="${w-GD}" y1="${Y(e)}" y2="${Y(e)}" stroke="var(--line)"/><text x="${GL-6}" y="${Y(e)+4}" text-anchor="end">${num(e).replace('-','−')}</text>`).join('')+tk.map((r,i)=>`<text x="${X(r)}" y="${h-6}" text-anchor="middle">${r}${i===tk.length-1?' a₀':''}</text>`).join('');
   for(const[c,k,on,nome,lx,ly]of cs){let d='',pen=false;for(const q of c){const y=q[k];if(y>hi){pen=false;continue}d+=`${pen?'L':'M'}${X(q[0]).toFixed(1)} ${Y(y).toFixed(1)}`;pen=true}s+=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="${on?2.5:1.5}" opacity="${on?1:.4}"/><text x="${X(lx)}" y="${Y(ly)}" style="${on?'fill:var(--ink);font-weight:700':''}">${nome}</text>`}
   const y=Math.max(T,Y(atual));s+=`<line x1="${X(cur.R)}" x2="${X(cur.R)}" y1="${T}" y2="${Bt}" stroke="var(--ink)" stroke-dasharray="3 3" opacity=".6"/><circle cx="${X(cur.R)}" cy="${y}" r="6" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>`;
+  // energia total enquanto vibra: constante, a não ser que algo a leve embora
+  if(solta&&cur.s>0){const c=curvaE('1s').filter(q=>q[1]<=solta.E);if(c.length)s+=`<line x1="${X(c[0][0])}" x2="${X(c.at(-1)[0])}" y1="${Y(solta.E)}" y2="${Y(solta.E)}" stroke="var(--neg)" stroke-width="2"/>`}
   v.setAttribute('viewBox',`0 0 ${w} ${h}`);v.setAttribute('aria-label',ener?`Energia de ${fmt(cur.E,2)} elétron-volts a ${fmt(cur.R,2)} raios de Bohr`:`Sobreposição de ${fmt(cur.S,2)} a ${fmt(cur.R,2)} raios de Bohr`);v.innerHTML=s;
-  $('cn').textContent=ener?'Energia em eV; zero são os átomos separados. Arraste no gráfico para mudar a distância.':'S mede quanto as duas ondas ocupam o mesmo lugar: 0 é nada, 1 é tudo. Arraste no gráfico para mudar a distância.'}
-function infoL(){const o=cur,p=PARES[o.par],S1=[fmt(o.S,2),'sobreposição S'],M=[`${fmt(o.meio*100,0)}%`,'da chance entre os núcleos'];
-  $('nums').innerHTML=(p.energia?[[`${o.E>0?'+':''}${fmt(o.E,2)} eV`,'energia'],S1,M]:[S1,M]).map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('');
-  $('why').textContent=p.energia?'Modelo: dois prótons e um só elétron (H₂⁺), somando apenas dois orbitais 1s. O cálculo exato do H₂⁺ dá 2,00 a₀ e 2,79 eV. No H₂, com dois elétrons, são 1,40 a₀ e 4,75 eV.':'Aqui o gráfico não mostra energia de propósito. No hidrogênio o 2p se mistura com o 2s, e a energia desta soma simples enganaria. A forma e a sobreposição valem para comparar σ com π.'}
-$('dist').oninput=e=>setR(+e.target.value);$('ls').onclick=e=>{const b=e.target.closest('button');if(b)setL(cur.par,+b.dataset.v,cur.R)};$('lb').onclick=soltar;
+  $('cn').textContent=ener?solta&&cur.s>0?'Linha vermelha: energia total. Os átomos voltam onde ela encontra a curva.':'Energia em eV; zero são os átomos separados. Arraste no gráfico para mudar a distância.':'S mede quanto as duas ondas ocupam o mesmo lugar: 0 é nada, 1 é tudo. Arraste no gráfico para mudar a distância.'}
+function infoL(){const o=cur,p=PARES[o.par],M=[`${fmt(o.meio*100,0)}%`,'da chance entre os núcleos'];
+  $('nums').innerHTML=(p.energia?[[`${o.E>0?'+':''}${fmt(o.E,2)} eV`,'energia'],M,...solta?[[`${fmt(solta.t,0)} fs`,'tempo real']]:[]]:[[fmt(o.S,2),'sobreposição S'],M]).map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('');
+  const t=p.energia?'Dois prótons e um só elétron (H₂⁺). Cada onda 1s se deforma quando o outro próton chega, e a energia do ligante fica a 0,01 eV da solução exata. No H₂, com dois elétrons, a ligação é mais curta e mais forte: 1,40 a₀ e 4,75 eV. "Soltar" usa a massa real do próton, em câmera lenta: 1 segundo aqui são 6 femtossegundos.':'Esta parte é aproximada: soma de dois 2p puros. No hidrogênio o 2p se mistura com o 2s, e a energia desta soma enganaria, por isso o gráfico não a mostra. A forma e a sobreposição valem para comparar σ com π.';if($('why').textContent!==t)$('why').textContent=t}
+/* As duas ondas ao longo do eixo (nos pares de lado, numa linha paralela, a 2 a₀): tracejadas, cada átomo; cheia, a soma */
+function perfil(){const v=$('perfil'),w=v.clientWidth||320,h=124,o=cur,p=PARES[o.par],L=8,D=w-8,pp=o.par==='2pp',m=o.s>0&&o.par!=='2ps'?h-14:h/2,Z=p.R[1]/2+(p.energia?2.5:6),X=z=>D-(D-L)*(z+Z)/(2*Z),c=o.c,A=z=>c*o.onda(0,pp?2:0,z),Bz=z=>o.s*A(-z),zs=[...Array.from({length:161},(_,i)=>-Z+Z*i/80),-o.h,o.h].sort((q,r)=>q-r); // com os prótons: o 1s faz bico ali
+  let pico=p.energia?.62:.085;const a=[],b=[],t=[];for(const z of zs){const f=A(z),g=Bz(z);a.push(f);b.push(g);t.push(f+g);pico=Math.max(pico,Math.abs(f+g))}
+  const Y=f=>m-f/pico*(m-8),lin=q=>q.map((f,i)=>`${i?'L':'M'}${X(zs[i]).toFixed(1)} ${Y(f).toFixed(1)}`).join(''),area=g=>`M${X(-Z)} ${m}`+t.map((f,i)=>`L${X(zs[i]).toFixed(1)} ${Y(g>0?Math.max(f,0):Math.min(f,0)).toFixed(1)}`).join('')+`L${X(Z)} ${m}Z`;
+  $('pt').textContent=pp?'As duas ondas numa linha ao lado do eixo':'As duas ondas ao longo do eixo';v.setAttribute('viewBox',`0 0 ${w} ${h}`);v.innerHTML=`<path d="${area(1)}" fill="var(--pos)" opacity=".28"/><path d="${area(-1)}" fill="var(--neg)" opacity=".28"/><line x1="${L}" x2="${D}" y1="${m}" y2="${m}" stroke="var(--mute)"/><path d="${lin(a)}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/><path d="${lin(b)}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="2 3"/><path d="${lin(t)}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/>`+[-o.h,o.h].map(z=>`<circle cx="${X(z)}" cy="${m}" r="5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>`).join('')}
+$('dist').oninput=e=>setR(+e.target.value);$('ls').onclick=e=>{const b=e.target.closest('button');if(b)setL(cur.par,+b.dataset.v,cur.R)};$('lb').onclick=soltar;$('lq').onclick=()=>{if(solta){solta.atrito=solta.atrito?0:FREIO;painelL()}};
 
 /* ---------- Troca de orbital e controles ---------- */
-function setO(n,l,m,face=true){const o=orbital(n,l,m);if(cur&&cur!==o&&!still){prev=cur;prev.sc=sc;mix=0}cur=o;S.o=[n,l,m];solta=null;if(S.n!==n||estante!=='o'){S.n=n;shelf()}
+function setO(n,l,m,face=true){const o=orbital(n,l,m);if(cur&&cur!==o&&!still){prev=cur;prev.sc=sc;mix=0}cur=o;S.o=[n,l,m];solta=indo=null;if(S.n!==n||estante!=='o'){S.n=n;shelf()}
   scT=fit(o);if(!prev||S.fix===false)sc=scT;if(prev&&S.fix)prev.sc=sc=scT;clearPts();if(face)aim();sync()}
 function aim(){const M=Math.abs(cur.m);let q;if(cur.lig)q=S.cut?deLado(-.3,.16):deLado(-.42,.24);else if(S.cut){const N=cutN(cur);q=view(.42-Math.atan2(N[1],N[0]),.2)}else q=view(-.62,S.tab==='jogo'&&!G.done?.5:M&&cur.l===M?.72:.3);if(still)quat=q;else qT=q}
 const NOTE=['A peça contém a fração escolhida da probabilidade. A cor é o sinal de ψ, não carga elétrica.','A opacidade acompanha |ψ|²: onde a nuvem é mais densa, é mais fácil achar o elétron.','Cada ponto é uma medição em um átomo novo. O sinal de ψ não aparece: só |ψ|² se mede.'];
@@ -228,17 +240,17 @@ const TOUR=[
 {t:'Existe um lobo dentro do lobo',x:'Dentro do 3p há outro par de lobos, menor e com o sinal trocado. O corte mostra o que os separa: uma casca onde ψ = 0, a 6 a₀ do núcleo.',n:'Compare com o gráfico: a marca vermelha é essa casca.',s:{o:[3,1,0],mode:0,cut:true}},
 {t:'Nós contam a história toda',x:'Todo orbital tem n − 1 nós. Desses, l são angulares (planos e cones) e o resto são cascas esféricas. Este 4d (z²) tem 3: dois cones e uma casca.',n:'As películas transparentes são os lugares onde ψ = 0.',s:{o:[4,2,0],mode:0,nodes:true}},
 {t:'Por que cresce tão rápido',x:'Agora a escala está travada. Do 1s ao 4f o raio médio vai de 1,5 a 18 a₀, 12 vezes. A cauda decai como e^(−r/n), n vezes mais longe. Quando l é o maior possível (1s, 2p, 3d, 4f), o pico fica a n dessas distâncias: n × n = n².',n:'Clique em 1, 2, 3, 4 e 5 na barra de níveis e veja o tamanho saltar.',s:{o:[4,3,-2],mode:0,fix:true}},
-{t:'Dois prótons, um elétron',x:'Agora entra outro próton: é o íon H₂⁺. A esta distância, 7 a₀, o orbital é só um par de esferas, e o elétron tem a mesma chance de estar em cada uma.',n:'Diminua a distância e veja as duas esferas virarem uma peça só.',s:{lig:['1s',1,7],mode:0}},
-{t:'Sinais iguais se somam',x:'Com o mesmo sinal, as duas ondas se reforçam no meio. A 2,5 a₀, há 55% de chance de achar o elétron entre os núcleos, onde ele puxa os dois ao mesmo tempo. Esse é o orbital ligante, σ.',n:'No gráfico, o ponto está no fundo do poço: separar os átomos custa 1,76 eV neste modelo.',s:{lig:['1s',1,2.5],mode:0}},
-{t:'Sinais opostos se cancelam',x:'Mesma distância, com um dos sinais trocado. No meio aparece um plano onde ψ = 0, e a chance de achar o elétron entre os núcleos cai para 32%. É o antiligante, σ*.',n:'Aperte "Soltar os átomos": sem elétron no meio, eles se afastam.',s:{lig:['1s',-1,2.5],mode:0,nodes:true}},
-{t:'A ligação é um poço',x:'Os átomos estão a 5 a₀ e a energia ainda desce para a esquerda. Solte: eles se aproximam, passam do ponto, voltam e param onde a energia é mínima. Esse ponto é o comprimento da ligação.',n:'O modelo simples para em 2,49 a₀; o cálculo exato do H₂⁺ dá 2,00 a₀.',s:{lig:['1s',1,5],mode:0}},
+{t:'Dois prótons, um elétron',x:'Agora entra outro próton: é o íon H₂⁺. A esta distância, 7 a₀, o orbital é só um par de esferas, e o elétron tem a mesma chance de estar em cada uma.',n:'Diminua a distância. O véu em volta é o resto da nuvem: ele se junta antes das peças.',s:{lig:['1s',1,7],mode:0}},
+{t:'Sinais iguais se somam',x:'Com o mesmo sinal, as duas ondas se reforçam no meio. A 2 a₀, há 64% de chance de achar o elétron entre os núcleos, onde ele puxa os dois ao mesmo tempo. Esse é o orbital ligante, σ.',n:'No gráfico das ondas, as tracejadas são cada átomo e a cheia é a soma. Separar os átomos daqui custa 2,79 eV.',s:{lig:['1s',1,2],mode:0}},
+{t:'Sinais opostos se cancelam',x:'Mesma distância, com um dos sinais trocado. No meio aparece um plano onde ψ = 0, e a chance de achar o elétron entre os núcleos cai para 23%. É o antiligante, σ*.',n:'Aperte "Soltar os átomos": com pouco elétron no meio, eles se afastam.',s:{lig:['1s',-1,2],mode:0,nodes:true}},
+{t:'A ligação é um poço',x:'Os átomos estão a 5 a₀ e a energia ainda desce para a esquerda. Solte: eles passam do ponto, voltam e vibram sem parar, uma volta a cada 29 femtossegundos. Aperte "Tirar energia" e eles assentam em 2,00 a₀: é o comprimento da ligação.',n:'Na natureza, quem costuma levar a energia embora é uma batida com outra molécula. Sem isso, dois átomos que se encontram se separam de novo.',s:{lig:['1s',1,5],mode:0}},
 {t:'2p de frente: ligação σ',x:'Dois lobos 2p apontam um para o outro, sobre o eixo que une os prótons. A chance de o elétron estar entre os núcleos sobe para 68%. A 9 a₀ a sobreposição chega ao máximo, S = 0,33.',n:'O corte mostra os lobos se juntando no meio.',s:{lig:['2ps',1,9],mode:0,cut:true}},
 {t:'O antiligante σ* do 2p',x:'Com sinais opostos as ondas se cancelam no meio e os lobos de dentro encolhem. Sobram só 11% de chance entre os núcleos: o elétron vai para as pontas de fora.',n:'Compare com a parada anterior: mesmos átomos, mesma distância, só o sinal mudou.',s:{lig:['2ps',-1,9],mode:0,cut:true}},
 {t:'2p de lado: ligação π',x:'Agora os 2p estão em paralelo. Eles se juntam dos dois lados do eixo, mas sobre o eixo a chance continua zero. A sobreposição é menor: S = 0,22, contra 0,33 na σ.',n:'Por isso, nesta distância, a ligação π segura menos que a σ.',s:{lig:['2pp',1,9],mode:0}},
 {t:'O antiligante π*',x:'Quatro lobos, com sinais alternados. Há dois planos vazios: o que contém o eixo e o que passa no meio, entre os prótons.',n:'Um elétron aqui enfraquece a ligação π. É o que a luz faz ao excitar uma dupla C=C.',s:{lig:['2pp',-1,9],mode:0,nodes:true}},
 {t:'A π precisa de átomos próximos',x:'Afaste os prótons para 13 a₀. A sobreposição σ cai de 0,33 para 0,21, mas a π quase some: 0,06. Os lobos paralelos param de se tocar primeiro.',n:'É uma das razões de C=C ser comum e Si=Si ser rara: o silício é maior.',s:{lig:['2pp',1,13],mode:0}}];
 const NA=TOUR.findIndex(t=>t.s.lig);
-function tour(i){S.step=i;const T=TOUR[i];{const{lig,o,...v}=T.s;Object.assign(S,{mode:0,cut:false,nodes:false,fix:false,cd:0,p:50},v)}solta=null;paused=false;zoom=1;$('rg').textContent=`${T.s.lig?'Ligação':'Átomo'}: parada ${T.s.lig?i-NA+1:i+1} de ${T.s.lig?TOUR.length-NA:NA}`;$('rt').textContent=T.t;$('rx').textContent=T.x;$('rn').textContent=T.n;$('rp').disabled=!i;$('rq').textContent=i<TOUR.length-1?'Próximo':'Ir para o jogo';if(S.cut)spin=false;if(T.s.lig)setL(...T.s.lig);else setO(...T.s.o);topo('p-roteiro')}
+function tour(i){S.step=i;const T=TOUR[i];{const{lig,o,...v}=T.s;Object.assign(S,{mode:0,cut:false,nodes:false,fix:false,cd:0,p:50},v)}solta=indo=null;paused=false;zoom=1;$('rg').textContent=`${T.s.lig?'Ligação':'Átomo'}: parada ${T.s.lig?i-NA+1:i+1} de ${T.s.lig?TOUR.length-NA:NA}`;$('rt').textContent=T.t;$('rx').textContent=T.x;$('rn').textContent=T.n;$('rp').disabled=!i;$('rq').textContent=i<TOUR.length-1?'Próximo':'Ir para o jogo';if(S.cut)spin=false;if(T.s.lig){const[p,g,R]=T.s.lig;if(cur?.lig&&cur.par===p&&cur.s===g&&!still&&P){setL(p,g,cur.R);vai(R)}else setL(p,g,R)}else setO(...T.s.o);topo('p-roteiro')}
 $('rp').onclick=()=>tour(S.step-1);$('rq').onclick=()=>{if(S.step<TOUR.length-1)tour(S.step+1);else{go('jogo');foco($('gt'))}};
 
 /* ---------- Jogo ---------- */
@@ -265,8 +277,8 @@ $('gn').onclick=()=>{round();$('go').firstChild.focus({preventScroll:true})};
 
 /* ---------- Abas e início ---------- */
 let kept=null;
-function go(t){if(t===S.tab&&t!=='roteiro')return;if(S.tab==='explorar'||S.tab==='ligacao')kept={...S};solta=null;if(S.tab==='jogo'){spin=false;if(!G.done)G.r--}S.tab=t;$('cut').hidden=false;const tg=$('cut').parentNode;(t==='jogo'?$('p-jogo'):$('p-explorar')).append(tg,$('lc'));if(t!=='jogo'){$('p-explorar').insertBefore(tg,$('live'));$('p-explorar').insertBefore($('lc'),$('live'))}$('nodes').hidden=t==='jogo';$('scale').hidden=t==='jogo'||t==='ligacao';
-  if(t==='explorar'){const step=S.step;if(kept)Object.assign(S,kept,{tab:t,step});G.done=true;shelf();setO(...S.o)}else if(t==='ligacao'){const step=S.step;if(kept)Object.assign(S,kept,{tab:t,step});G.done=true;spin=auto=false;setL(S.lig.par,S.lig.s,S.lig.R)}else if(t==='roteiro')tour(S.step);else round();sync()}
+function go(t){if(t===S.tab&&t!=='roteiro')return;if(S.tab==='explorar'||S.tab==='ligacao')kept={...S};solta=indo=null;if(S.tab==='jogo'){spin=false;if(!G.done)G.r--}S.tab=t;$('cut').hidden=false;const tg=$('cut').parentNode;(t==='jogo'?$('p-jogo'):$('p-explorar')).append(tg,$('lc'));if(t!=='jogo'){$('p-explorar').insertBefore(tg,$('live'));$('p-explorar').insertBefore($('lc'),$('live'))}$('nodes').hidden=t==='jogo';$('scale').hidden=t==='jogo'||t==='ligacao';
+  if(t==='explorar'){const step=S.step;if(kept)Object.assign(S,kept,{tab:t,step});G.done=true;shelf();setO(...S.o)}else if(t==='ligacao'){const step=S.step;if(kept)Object.assign(S,kept,{tab:t,step});G.done=true;spin=auto=false;const R=S.lig.R;if(!viu&&!still&&P&&S.lig.par==='1s'){setL('1s',S.lig.s,7);S.lig.R=R;vai(R)}else setL(S.lig.par,S.lig.s,R);viu=true}else if(t==='roteiro')tour(S.step);else round();sync()}
 for(const t of ABAS)$('t-'+t).onclick=()=>go(t);
 const mq=matchMedia('(prefers-color-scheme:dark)'),theme=()=>{const a=document.documentElement.dataset.theme;dark=a?+(a==='dark'):+mq.matches;k=0};mq.addEventListener('change',theme);const mo=new MutationObserver(theme);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});theme();
 const ro=new ResizeObserver(()=>{if(cur){k=0;rule();if(!$('p-dados').hidden)chart()}});ro.observe($('stage'));ro.observe($('chart'));
