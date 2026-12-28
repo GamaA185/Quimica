@@ -5,6 +5,10 @@ on:
     branches: ['**']
   pull_request:
 
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -19,6 +23,7 @@ jobs:
       - run: node --test testes/praticas.test.js apps/orbitais/testes/fisica.test.js apps/orbitais/testes/ligacao.test.js apps/titulacao/testes/quimica.test.js apps/pastilha/testes/difusao.test.js apps/reator/testes/reator.test.js apps/reator/testes/formulas.test.js
   telas:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:

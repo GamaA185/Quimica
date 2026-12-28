@@ -15,6 +15,7 @@ const fundo=e=>{while(e){const c=rgb(getComputedStyle(e).backgroundColor);if(c.l
 const ruim=[],ja=new Set(),w=document.createTreeWalker(document.body,4);while(w.nextNode()){const t=w.currentNode.data.trim(),e=w.currentNode.parentElement;if(!t||e.closest('script,style'))continue;if(vis(e)&&/NaN|undefined|Infinity/.test(t))ruim.push('texto: '+t);if(ja.has(e)||!vis(e)||e.closest('svg,button:disabled,[inert]'))continue;ja.add(e);const s=getComputedStyle(e),a=lum(rgb(s.color).slice(0,3)),b=lum(fundo(e)),r=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);if(r<(parseFloat(s.fontSize)>=24?3:4.5))ruim.push(`contraste ${r.toFixed(1)}: ${t.slice(0,30)}`)}
 document.querySelectorAll('button,a,input').forEach(e=>{if(!vis(e))return;const r=e.getBoundingClientRect();if(Math.min(r.width,r.height)<24)ruim.push(`alvo pequeno: ${e.id||e.textContent.trim()} ${r.width|0}x${r.height|0}`);if(!(e.textContent.trim()||e.getAttribute('aria-label')||e.labels?.length))ruim.push('sem nome: '+e.id)});
 document.querySelectorAll('.conta').forEach(e=>{if(vis(e)&&e.scrollWidth>e.clientWidth+1)ruim.push(`fórmula cortada em ${e.scrollWidth-e.clientWidth}px: `+e.firstChild.textContent)});if(document.documentElement.scrollWidth>innerWidth)ruim.push('rolagem lateral');return ruim}'''
+SEM3D = "HTMLCanvasElement.prototype.getContext=(o=>function(t,...a){return t==='webgl2'?null:o.call(this,t,...a)})(HTMLCanvasElement.prototype.getContext)"
 JOGO = {
   'pastilha': "gok.click();[gt.textContent.includes('pontos'),gn.hidden]", 'orbitais': "document.querySelector('#go button').click();[/pontos/.test(gt.textContent),gn.hidden]",
   'titulacao': "document.getElementById('gc').value='0,1000';gf.requestSubmit();[gt.textContent.includes('pontos'),gn.hidden]",
@@ -30,7 +31,7 @@ with sync_playwright() as p:
     apps = sys.argv[1:] or ['', *JOGO]
     for app in apps:
         for l, a in [(320, 640), (390, 844), (768, 1024), (1280, 800)] + ([(844, 390)] if app else []):
-            g, onde = abre(app, l, a); olha(g, onde)
+            g, onde = abre(app, l, a, None if l == 390 else SEM3D); olha(g, onde)  # sem placa de vídeo o 3D é lento: ele roda num tamanho só
             if app:
                 g.evaluate("document.querySelector('#t-roteiro').click()"); n = feitas = 0
                 while n < 90:
@@ -52,7 +53,7 @@ with sync_playwright() as p:
             g.close()
         if not app: continue
         # sem WebGL 2 os números e o roteiro continuam; com a placa reiniciando, a rodada do jogo também
-        g, onde = abre(app, 1000, 700, "HTMLCanvasElement.prototype.getContext=(o=>function(t,...a){return t==='webgl2'?null:o.call(this,t,...a)})(HTMLCanvasElement.prototype.getContext)"); onde += ' sem WebGL'
+        g, onde = abre(app, 1000, 700, SEM3D); onde += ' sem WebGL'
         g.evaluate("document.querySelector('#t-roteiro').click();rq.click()"); g.wait_for_timeout(300)
         if not g.evaluate("!fail.hidden&&rf.textContent.length>10&&ra.textContent.length>3"): nota(onde, 'roteiro parou')
         g.close(); g, onde = abre(app, 1000, 700); onde += ' com a placa reiniciando'; g.evaluate("document.querySelector('#t-jogo').click()"); g.wait_for_timeout(300)
