@@ -58,42 +58,18 @@ O documento avisa que não abriu as pastas dos apps. Conferido:
 
 ---
 
-## Etapa 0 — Rede de segurança
+## Etapa 0 — Rede de segurança (feita)
 
-Nada visível muda. Sem isto, mexer nos quatro ao mesmo tempo é no escuro.
+- [x] Testes em todo push, em qualquer branch.
+- [x] `testes/telas.py`: abre as cinco páginas em quatro ou cinco tamanhos, percorre todos os roteiros, joga uma rodada e procura erro de JavaScript, `NaN`, rolagem lateral, fórmula cortada, contraste fraco e alvo de toque pequeno. Também testa sem WebGL 2 e com a placa reiniciando.
+- [x] Corrigidos os dois defeitos medidos: o "Azul" do reator e o link de volta.
+- `testes/referencia.json` saiu do plano: os arquivos de cálculo não foram mexidos, e os 74 testes que já existiam cobrem o mesmo.
 
-**Arquivos:** criar `testes/telas.py`, `testes/referencia.json`, `testes/README.md`; mudar `.github/workflows/testes.yml`.
+## Etapa 1 — Base comum (feita)
 
-- [ ] Rodar os testes em todo push: trocar `branches: [main]` por `branches: ['**']`.
-- [ ] `testes/telas.py`: abre as cinco páginas em 320, 390, 768 e 1280 px e falha se houver erro de JavaScript, `NaN` ou `undefined` na tela, rolagem lateral, botão sem nome, contraste abaixo de 4,5 ou alvo de toque menor que 24 px. Percorre todo roteiro do começo ao fim e joga uma rodada de cada jogo.
-- [ ] Dois casos forçados em cada app: sem WebGL 2 e com perda de contexto. Números e gráficos continuam.
-- [ ] `testes/referencia.json`: 10 casos por app com entrada e resultado do cálculo; `testes/referencia.test.js` compara com tolerância relativa de 1e-9.
-- [ ] Pôr os dois no GitHub Actions.
-
-**Pronto quando:** tudo passa no código atual, exceto dois defeitos já medidos, corrigidos aqui: o rótulo "Azul" do reator (contraste 4,0) e o link de volta "Química" (21 px de altura).
-
-## Etapa 1 — Base comum
-
-**Arquivos:** criar `comum/base.css`, `comum/cena.js`, `comum/tela.js`; mudar `index.html`, `css/estilo.css` e `js/app.js` dos quatro.
-
-**Interfaces:**
-
-```js
-// comum/cena.js — tudo que hoje se repete para falar com a placa de vídeo
-criarCena(canvas, { shaders, aoVoltar, aoFalhar }) // → { gl, ok, prog(vert, frag) → {p, u}, tex(w, h) }
-criarNitidez({ inicio, minimo: 0.28, teto: 0.95 }) // → { valor, medir(ms) }
-girar(canvas, { aoGirar(dx, dy), tecla: 0.15 })    // arrastar e setas
-// comum/tela.js — abas, foco e números
-abas(lista, aoTrocar); topo(id); foco(el); aviso(texto); fmt(x, casas)
-```
-
-- [ ] Testar `criarNitidez` em Node: quadros de 50 ms baixam o valor; de 16 ms sobem até o teto; três quedas sem ganho devolvem o valor inicial e travam.
-- [ ] `comum/base.css`: cores, letras, botões, abas, painéis, foco e movimento reduzido. No CSS de cada app sobra só o que é dele.
-- [ ] Migrar um app por vez, com um commit cada: pastilha (o mais simples), titulação, reator, orbitais (o mais diferente).
-- [ ] Testar a perda de contexto no meio de uma rodada: pontuação igual antes e depois.
-- [ ] Separar `apps/orbitais/js/app.js` (50 kB): textos para `js/roteiros.js`, como nos outros.
-
-**Pronto quando:** `referencia.test.js` passa sem mudança, as telas batem com as de antes a olho e nenhuma função de `comum/` tem cópia em `apps/`.
+- [x] `comum/cena.js` (WebGL, nitidez, reinício da placa), `comum/tela.js` (abas, foco, avisos), `comum/conta.js` (fórmulas e calculadora), `comum/roteiro.js` (a aula) e `comum/base.css`.
+- [x] Os quatro apps migrados; textos dos orbitais em `js/roteiros.js`.
+- Ficou em cada app: giro da cena, porque cada um gira de um jeito.
 
 ## Etapa 2 — Modelo aberto
 
@@ -112,24 +88,16 @@ const MODELO = { equacoes: [{ html, nome }], simbolos: [{ s, nome, un, valor }],
 
 **Pronto quando:** dá para responder "de onde saiu este número?" sem sair da página.
 
-## Etapa 3 — Ensinar as fórmulas nos quatro
+## Etapa 3 — Teoria e depois prática (feita)
 
-O reator vira o padrão: a parada monta a fórmula com os números da tela, o jogo pede a conta, a resposta vai para a cena e o erro típico é explicado.
+Pedido de 28/12: uma aba que ensine as fórmulas e então deixe mexer nos controles. Ficou assim, no Roteiro dos quatro:
 
-| App | Paradas hoje | Fórmulas que o roteiro passa a montar | Desafios novos |
-| :-- | :-- | :-- | :-- |
-| Titulação | 18 | n = C·V; pH = pKa + log([A⁻]/[HA]); pH na equivalência | concentração, pH no meio do caminho, escolha do indicador pelo cálculo |
-| Pastilha | 10 | L = V/A; φ = L√(k/Dₑ); η nas três formas; η ≈ 1/φ | φ pelo tamanho, η, tamanho máximo para η = 0,9 |
-| Orbitais | 15 | nós = n − 1; Eₙ = −13,6/n²; raio mais provável; S e distância da ligação | contar nós, energia do salto, raio de onde a chance é máxima |
-| Reator | 26 | pronto | pronto |
+1. **Teoria:** texto e fórmula com os números da cena. Os controles ficam travados.
+2. **Praticar:** um objetivo ("leve φ a 1,00 mexendo só no raio"), os controles liberados e a conta mudando junto. O site percebe quando o objetivo foi atingido, mostra a conta e explica o resultado. "Ver a conta" ajuda antes, e "Pular" segue sem fazer.
 
-- [ ] Levar `calcular(txt)` e `corrigir` de `apps/reator/js/formulas.js` para `comum/conta.js`, com teste para `12,5`, `12.5`, `12,5 min` e `3,5*(80-20)`.
-- [ ] Criar `js/formulas.js` em cada app. Cada desafio tem dados, resposta, erros típicos com explicação, solução e a parada onde rever.
-- [ ] Em pelo menos três paradas por app, perguntar antes de mostrar: "o que vai acontecer com η?". O aluno escolhe, vê e lê o porquê.
-- [ ] 300 sorteios por desafio nos testes: resposta finita, dentro da faixa e aceita pela correção; erro típico nunca aceito como certo.
-- [ ] Os jogos atuais continuam como segundo modo.
-
-**Pronto quando:** toda parada mostra a conta e todo desafio errado explica o erro.
+- [x] 69 paradas, todas com fórmula: titulação 18, pastilha 10, orbitais 15, reator 26. Dessas, 57 têm prática.
+- [x] `testes/praticas.test.js`: nenhuma prática começa resolvida, toda solução cabe nos controles (as do reator são simuladas) e as fórmulas batem com o cálculo.
+- Os desafios de digitar a resposta continuam só no reator. Nos outros, a prática cumpre esse papel; levar o jogo de cálculo a eles fica para depois, se fizer falta.
 
 ## Etapa 4 — O que falta em cada laboratório
 

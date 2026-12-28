@@ -88,4 +88,4 @@ class Moleculas {
 const V = this.vBanho * this.dens, N = Math.floor(V) + (r() < V % 1 ? 1 : 0); for (let i = 0; i < N; i++) this.por(this.doBanho(), 0);
   }
 }
-if (typeof module !== 'undefined') module.exports = { FORMAS, TAM, divisor, thiele, etaExata, resolver, cascaMinima, posicao, Moleculas };
+if (typeof module !== 'undefined') module.exports = { razaoBessel, FORMAS, TAM, divisor, thiele, etaExata, resolver, cascaMinima, posicao, Moleculas };

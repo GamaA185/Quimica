@@ -1,7 +1,5 @@
 {
-const $ = (i) => document.getElementById(i);
-const fmt = (x, d = 1) => x.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
-const parado = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const fmt = (x, d = 1) => numero(x, d);
 const lim = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* ---------- Estado ---------- */
@@ -18,22 +16,9 @@ function cor(T) { let i = 1; while (i < CORES.length - 1 && T > CORES[i][0]) i++
 const css = (c) => `rgb(${c.map((v) => Math.round(255 * v ** (1 / 1.6))).join(',')})`;
 
 /* ---------- WebGL ---------- */
-const cv = $('gl'), gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
-let P, D, flo, lin, ta = [], W = 0, H = 0, ping = 0;
-const QUAD = '#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0,1);}', TAN = 0.272, DIST = 6.9, ALVO = [0, 0.23, 0];
-function prog(v, f) {
-  const p = gl.createProgram(), hs = [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].map(([t, s]) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); return h; });
-  gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(hs.map((h) => gl.getShaderInfoLog(h)).join('\n') + gl.getProgramInfoLog(p));
-  const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); } return { p, u };
-}
-function tex(w, h) {
-  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
-  gl.texImage2D(gl.TEXTURE_2D, 0, flo ? (lin ? gl.RGBA32F : gl.RGBA16F) : gl.RGBA8, w, h, 0, gl.RGBA, flo ? (lin ? gl.FLOAT : gl.HALF_FLOAT) : gl.UNSIGNED_BYTE, null);
-  for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, q, gl.LINEAR);
-  for (const q of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, q, gl.CLAMP_TO_EDGE);
-  const b = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, b); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
-  return { t, b, free() { gl.deleteTexture(t); gl.deleteFramebuffer(b); } };
-}
+const cv = $('gl'), cena = criarCena(cv, { montar, perdeu: () => (P = null) }), { gl, prog, tex } = cena;
+const TAN = 0.272, DIST = 6.9, ALVO = [0, 0.23, 0];
+let P, D, ta = [], W = 0, H = 0, ping = 0;
 function alvo(w, h) { if (w === W && h === H) return; ta.forEach((t) => t.free()); ta = [tex(w, h), tex(w, h)]; W = w; H = h; k = 0; }
 const olho = () => [Math.sin(yaw) * Math.cos(pitch) * DIST, ALVO[1] + Math.sin(pitch) * DIST, Math.cos(yaw) * Math.cos(pitch) * DIST];
 function desenhar(mix, solta) { // solta: imagem parada, com sombra suave por sorteio
@@ -47,20 +32,8 @@ function desenhar(mix, solta) { // solta: imagem parada, com sombra suave por so
 }
 
 /* ---------- Laço ---------- */
-let ultimo = 0, pintou = 0, mexia = false, rs = 0.7, ss = 1, naTela = true, lento = 0, corAntes = '';
+let ultimo = 0, pintou = 0, mexia = false, ss = 1, naTela = true, lento = 0, corAntes = '';
 new IntersectionObserver((e) => (naTela = e[0].isIntersecting)).observe(cv);
-/* Nitidez em movimento: mede de 20 em 20 quadros. Baixa se estiver lento, sobe até o teto que já deu certo.
-   Se baixar três vezes não acelera, quem limita é o navegador (economia de energia): devolve a nitidez. */
-const Q = { n: 0, s: 0, teto: 0.95, antes: 0, inicio: 0, inutil: 0, fixo: false };
-function regula(ms) {
-  if (Q.fixo || ms > 700) return; Q.s += ms; if (++Q.n < 20) return; const m = Q.s / Q.n; Q.n = Q.s = 0;
-  if (m > 30) {
-    if (rs < 0.285) return; // já no mínimo: a placa é que é lenta
-    Q.inutil = Q.antes && m > Q.antes * 0.92 ? Q.inutil + 1 : 0; if (!Q.antes) Q.inicio = rs;
-    if (Q.inutil >= 3) { rs = Q.inicio; Q.fixo = true; return; }
-    Q.teto = rs; Q.antes = m; rs = Math.max(0.28, rs * 0.8);
-  } else { Q.antes = 0; if (m < 21 && rs * 1.1 < Q.teto) rs *= 1.1; }
-}
 const andando = () => !S.pausa && !S.x.rompeu && (!operar() || G.on);
 function tick(t) {
   requestAnimationFrame(tick); const bruto = t - ultimo, dt = lim(bruto || 16, 1, 100); ultimo = t; const anda = andando();
@@ -77,16 +50,16 @@ function tick(t) {
   const v0 = vapor; vapor = S.x.rompeu ? (parado ? 1 : Math.min(1, vapor + dt / 900)) : 0; if (v0 !== vapor) k = Math.min(k, 1);
   const c = css(cor(S.x.Tc)) + (S.x.Tc > REA.limite) + (Math.min(S.x.p.w, S.x.bomba) > 0) + S.x.p.q; if (c !== corAntes) { corAntes = c; if (!mexe) k = 0; }
   const giraCena = drag || alvoR, ativo = mexe || giraCena; if (mexia && !ativo) k = 0; mexia = ativo; // ao parar, refaz a imagem em nitidez total
-  if (ativo) regula(bruto); const passou = t - pintou; if (mexe && !giraCena && passou < 30) return; pintou = t; // só o agitador girando: 30 quadros por segundo bastam e poupam bateria
+  if (ativo) cena.medir(bruto); const passou = t - pintou; if (mexe && !giraCena && passou < 30) return; pintou = t; // só o agitador girando: 30 quadros por segundo bastam e poupam bateria
   const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2), w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d));
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; k = 0; ss = Math.min(1, Math.sqrt(1.8e6 / (w * h))); etiquetas(); }
   if (giraCena) etiquetas();
-  const N = flo ? 160 : 1; if (!ativo && k >= N) return;
-  const e = ativo ? Math.min(rs, 1.25 / d + 0.2) : ss; alvo(Math.max(2, Math.round(w * e)), Math.max(2, Math.round(h * e)));
+  const N = cena.flo ? 160 : 1; if (!ativo && k >= N) return;
+  const e = ativo ? Math.min(cena.rs, 1.25 / d + 0.2) : ss; alvo(Math.max(2, Math.round(w * e)), Math.max(2, Math.round(h * e)));
   if (!ativo && k > 3 && k < 9 && bruto > 150 && bruto < 3000 && ss > 0.3) { ss *= 0.75; return; }
   if (ativo && k > 1e6) k = 10;
   // em movimento mistura poucos quadros, o que suaviza as bordas; parado, acumula
-  desenhar(!flo || giraCena ? 1 : mexe ? lim(passou / 75, 0.3, 1) : 1 / (k + 1), flo && !ativo); k++;
+  desenhar(!cena.flo || giraCena ? 1 : mexe ? lim(passou / 75, 0.3, 1) : 1 / (k + 1), cena.flo && !ativo); k++;
 }
 
 /* ---------- Etiquetas presas na cena ---------- */
@@ -132,7 +105,7 @@ function vivo() {
   let mudou = false; et.forEach((t, i) => { const s = $('e' + i).lastElementChild; if (s.textContent !== t) { s.textContent = t; mudou = true; } }); if (mudou) etiquetas();
   if (operar()) { $('gp').value = x.t; $('gs').textContent = G.s + (G.on ? G.t.pontos : 0); }
   if (calculo() && C.fim) $('cm').textContent = `Medido agora: ${DESAFIOS[C.r - 1].medida(x, C.d)}.`;
-  calor(); tempo(); if (S.tab === 'roteiro') contas($('rf'), SITUACOES[RT.f].roteiro[RT.i].f); if (!$('p-conta').hidden) contas($('fx'), [S.ficha]);
+  calor(); tempo(); RT.vivo(); if (!$('p-conta').hidden) contas($('fx'), [S.ficha], S.x);
 }
 // o que só muda quando alguém mexe
 function mostrar() {
@@ -153,15 +126,6 @@ function mostrar() {
 }
 let tAviso = 0;
 function avisar(t) { const a = $('av'); clearTimeout(tAviso); a.textContent = t; a.hidden = !t; if (operar() && t) $('gx').textContent = t; if (t) tAviso = setTimeout(() => (a.hidden = true), 7000); if (!operar() || G.on) mostrar(); }
-
-/* ---------- Fórmulas com os números do momento ---------- */
-function contas(el, l) {
-  const ch = l.join(); if (el.dataset.ch !== ch) {
-    el.dataset.ch = ch; const vistos = new Set();
-    el.innerHTML = l.map((f) => { const F = FORMULAS[f], o = F.onde.filter((q) => !vistos.has(q)); F.onde.forEach((q) => vistos.add(q)); return `<div class="conta"><div class="f">${F.simb}</div><div class="n"></div><small></small>${o.length ? `<dl>${o.map((q) => `<dt>${ONDE[q][0]}</dt><dd>${ONDE[q][1]}</dd>`).join('')}</dl>` : ''}</div>`; }).join('');
-  }
-  l.forEach((f, i) => { const c = FORMULAS[f].conta(S.x), d = el.children[i], n = d.children[1], s = d.children[2]; if (n.innerHTML !== c.num && n.dataset.t !== c.num) { n.innerHTML = c.num; n.dataset.t = c.num; } const t = c.nota || ''; if (s.dataset.t !== t) { s.innerHTML = t; s.dataset.t = t; } });
-}
 
 /* ---------- Gráfico de calor: as duas curvas de Van Heerden ---------- */
 const guarda = {}; // curvas só são refeitas quando uma vazão ou temperatura muda
@@ -206,22 +170,12 @@ function tempo() {
 }
 
 /* ---------- Situações e roteiro (textos em roteiros.js) ---------- */
-function topo(id) {
-  const a = document.querySelector('aside'), c = $('stage');
-  if (getComputedStyle(a).overflowY === 'visible') scrollTo(0, $(id).getBoundingClientRect().top + scrollY - c.offsetHeight - 14); // em pé: logo abaixo da cena presa
-  else { a.scrollTop = 0; if (document.documentElement.scrollHeight > innerHeight + 4) scrollTo(0, c.offsetTop); }
-}
-const foco = (e) => { e.tabIndex = -1; e.focus({ preventScroll: true }); };
 function carregar(c) { S.carga = c; const x = new Planta({ ...BASE, ...c.s }, c.ini, c.sp ?? null); x.eventos = (c.ev || []).map((e) => [...e]); S.x = x; S.vel = c.vel; S.pausa = false; guarda.ch = ''; vapor = 0; k = 0; clearTimeout(tAviso); $('av').hidden = true; mostrar(); }
-const ORDEM = Object.keys(SITUACOES), RT = { f: ORDEM[0], i: 0 };
-function passo(i, f = RT.f) {
-  Object.assign(RT, { f, i }); const l = SITUACOES[f].roteiro, p = l[i], prox = ORDEM[ORDEM.indexOf(f) + 1];
-  $('rc').textContent = `${SITUACOES[f].nome}: parada ${i + 1} de ${l.length}`; $('rt').textContent = p.t; $('rx').textContent = p.x; $('rn').textContent = p.n;
-  $('rp').disabled = !i && f === ORDEM[0]; $('rq').textContent = i < l.length - 1 ? 'Próxima' : prox ? `Ir para ${SITUACOES[prox].nome.toLowerCase()}` : 'Ir para o jogo';
-  S.sit = f; S.fase = !!p.fase; S.rap = false; carregar(p); topo('p-roteiro');
-}
-$('rp').onclick = () => { const ant = ORDEM[ORDEM.indexOf(RT.f) - 1]; if (RT.i) passo(RT.i - 1); else if (ant) passo(SITUACOES[ant].roteiro.length - 1, ant); if ($('rp').disabled) $('rq').focus(); };
-$('rq').onclick = () => { const prox = ORDEM[ORDEM.indexOf(RT.f) + 1]; if (RT.i < SITUACOES[RT.f].roteiro.length - 1) passo(RT.i + 1); else if (prox) passo(0, prox); else { ir('jogo'); foco($('gt')); } };
+const ORDEM = Object.keys(SITUACOES);
+const RT = criarRoteiro({
+  grupos: ORDEM.map((f) => ({ id: f, nome: SITUACOES[f].nome, curto: SITUACOES[f].nome.toLowerCase(), paradas: SITUACOES[f].roteiro })),
+  carregar(p, f) { S.sit = f; S.fase = !!p.fase; S.rap = false; carregar(p); }, estado: () => S.x, fim() { ir('jogo'); foco($('gt')); },
+});
 
 /* ---------- Jogo de calcular: seis desafios; a resposta vai para o reator ---------- */
 function desafio() {
@@ -244,7 +198,7 @@ $('cf').onsubmit = (e) => {
 function fechar(p, msg) {
   p = Math.max(0, p); const D = DESAFIOS[C.r - 1], d = C.d, ult = C.r === DESAFIOS.length; C.fim = true; C.s += p; if (p < 60) C.rever.push(D.nome.toLowerCase());
   $('gs').textContent = C.s; $('gt').textContent = p ? `Certo: +${p} pontos` : 'Veja como se faz'; $('cf').hidden = true; $('gx').textContent = D.texto(d) + (msg ? ` ${msg}` : '');
-  $('cs').hidden = false; $('cs').innerHTML = `<div class="conta"><div class="f">${FORMULAS[D.f].simb}</div><div class="n">${D.solucao(d)}</div></div>`; $('cm').hidden = false; $('cb').hidden = p >= 100; $('cb').onclick = () => { ir('roteiro'); passo(D.parada, 'contas'); foco($('rt')); };
+  $('cs').hidden = false; $('cs').innerHTML = `<div class="conta"><div class="f">${FORMULAS[D.f].simb}</div><div class="n">${D.solucao(d)}</div></div>`; $('cm').hidden = false; $('cb').hidden = p >= 100; $('cb').onclick = () => { ir('roteiro'); RT.abrir(D.parada, 'contas'); foco($('rt')); };
   $('gn').textContent = ult ? 'Jogar de novo' : 'Próximo desafio'; if (ult) $('gx').textContent += ` Fim: ${C.s} de ${DESAFIOS.length * 100}.${C.rever.length ? ` Vale rever: ${C.rever.join(', ')}.` : ' Todas as fórmulas na mão.'}`;
   carregar({ vel: 1, ...D.planta(d, D.resposta(d)) }); $('gn').focus({ preventScroll: true }); topo('p-jogo');
 }
@@ -280,15 +234,14 @@ function veAgua() {
 const guardado = {};
 function ir(t) {
   if (t === S.tab) return; if (S.tab === 'jogo') guardaJogo(); const { tab, ...e } = S; guardado[tab] = { ...e }; const g = guardado[t]; S.tab = t; $('av').hidden = true; guarda.ch = ''; k = 0;
-  if (t === 'jogo') abreJogo(); else if (g) { Object.assign(S, g); mostrar(); if (t === 'roteiro') topo('p-roteiro'); } else passo(RT.i);
+  if (t === 'jogo') abreJogo(); else if (g) { Object.assign(S, g); mostrar(); if (t === 'roteiro') { RT.pintar(); topo('p-roteiro'); } } else RT.abrir(RT.i);
 }
-const abas = [...document.querySelectorAll('[role=tab]')];
-abas.forEach((b, i) => { const t = b.id.slice(2); b.setAttribute('aria-controls', t === 'bancada' ? 'p-agua' : 'p-' + t); b.onclick = () => ir(t); b.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const x = abas[(i + d + abas.length) % abas.length]; x.focus(); x.click(); } }; });
+abas(ir);
 $('sits').innerHTML = ORDEM.map((v) => `<button data-v="${v}">${SITUACOES[v].nome}</button>`).join('');
 // na bancada cada situação abre no ponto mais marcante do seu roteiro
 const ABRE = { contas: 5, partida: 2, estados: 1, agua: 0, oscila: 0, controle: 1 };
 $('fs').innerHTML = Object.entries(FORMULAS).map(([v, f]) => `<button data-v="${v}">${f.nome}</button>`).join(''); $('fs').onclick = (e) => { const b = e.target.closest('button'); if (b) { S.ficha = b.dataset.v; mostrar(); } };
-$('sits').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (S.tab === 'roteiro') return passo(0, b.dataset.v); S.sit = b.dataset.v; S.fase = false; carregar(SITUACOES[S.sit].roteiro[ABRE[S.sit]]); };
+$('sits').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (S.tab === 'roteiro') return RT.abrir(0, b.dataset.v); S.sit = b.dataset.v; S.fase = false; carregar(SITUACOES[S.sit].roteiro[ABRE[S.sit]]); };
 for (const [i, c] of [['iq', 'q'], ['iC0', 'C0'], ['iT0', 'T0']]) $(i).oninput = (e) => { S.x.p[c] = +e.target.value; mostrar(); };
 $('iw').oninput = (e) => { S.x.p.w = +e.target.value; vivo(); }; $('isp').oninput = (e) => { S.x.ctrl = +e.target.value; mostrar(); };
 $('bomba').onclick = () => { S.x.bomba = S.x.bomba === 0 ? PI.max : 0; mostrar(); };
@@ -308,16 +261,10 @@ carregar(SITUACOES.partida.roteiro[0]);
 const mq = matchMedia('(prefers-color-scheme:dark)'), tema = () => { dark = +mq.matches; k = 0; }; mq.addEventListener('change', tema); tema();
 const ro = new ResizeObserver(() => { k = 0; vivo(); etiquetas(); }); ro.observe($('stage')); ro.observe($('calor'));
 document.fonts?.ready.then(etiquetas);
-function aviso(txt) { let p = $('fail'); if (!p) { p = document.createElement('p'); p.id = 'fail'; p.className = 'note'; $('stage').append(p); } p.textContent = txt; p.hidden = !txt; }
-function ligar() {
-  try {
-    if (!gl) throw Error('WebGL 2'); flo = !!gl.getExtension('EXT_color_buffer_float'); lin = !!gl.getExtension('OES_texture_float_linear');
-    D = prog(QUAD, SHADERS.tela); P = prog(QUAD, SHADERS.cena); ta = []; W = H = k = 0; aviso('');
-  } catch (e) { console.error(e); P = null; aviso('O 3D precisa de WebGL 2. Ative a aceleração por hardware no navegador. Os gráficos e os números continuam funcionando.'); }
+function montar() {
+  D = prog(QUAD, SHADERS.tela); P = prog(QUAD, SHADERS.cena); ta = []; W = H = k = 0;
 }
-ligar();
-cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); P = null; aviso('A placa de vídeo reiniciou. Voltando…'); });
-cv.addEventListener('webglcontextrestored', ligar);
+cena.ligar();
 requestAnimationFrame(tick);
-self.__lab = { S, G, C, RT, desafio, ir, passo, carregar, preparar, mostrar, get k() { return k; }, get rs() { return rs; }, avancar(m) { (operar() ? G.t : S.x).passo(m); mostrar(); }, olhar(a, b) { yaw = a; pitch = b; k = 0; etiquetas(); } };
+self.__lab = { S, G, C, RT, R: RT, desafio, ir, carregar, preparar, mostrar, get k() { return k; }, get rs() { return cena.rs; }, avancar(m) { (operar() ? G.t : S.x).passo(m); mostrar(); }, olhar(a, b) { yaw = a; pitch = b; k = 0; etiquetas(); } };
 }

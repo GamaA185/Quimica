@@ -7,7 +7,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="../../icone.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,500;1,500&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="../../comum/base.css?v=2">
+<link rel="stylesheet" href="css/estilo.css?v=2">
 </head>
 <body>
 <div class="app">
@@ -30,13 +31,13 @@
     <div class="nums"><div><b id="eta"></b><span>efetividade, η</span></div><div><b id="phi"></b><span>módulo de Thiele, φ</span></div><div><b id="cen"></b><span>reagente no centro</span></div></div>
     <p class="note" id="reg" aria-live="polite"></p>
   </section>
-  <section id="p-roteiro" class="step" hidden><span class="note" id="rc"></span><h3 id="rt"></h3><p id="rx"></p><p class="note" id="rn"></p><div class="nav"><button id="rp">Anterior</button><button id="rq" class="main">Próxima</button></div></section>
+  <section id="p-roteiro" class="step" hidden></section>
   <section id="p-jogo" hidden>
     <div class="score"><span id="gr"></span><b id="gs">0</b></div>
     <h3 id="gt" aria-live="polite"></h3><p class="note" id="gx" aria-live="polite"></p>
     <p class="eq" id="ge"></p>
   </section>
-  <section id="p-aj">
+  <section id="p-aj" class="mexe">
     <label class="r" data-so="livre" for="iR"><span id="lR"></span><output id="oR"></output><input id="iR" type="range" min="0" max="100" step="1"></label>
     <label class="r" data-so="livre" for="ik">Velocidade da reação, k<output id="ok"></output><input id="ik" type="range" min="0" max="100" step="1"></label>
     <label class="r" data-so="livre" for="iD"><span>Difusão nos poros, D<sub>e</sub></span><output id="oD"></output><input id="iD" type="range" min="0" max="100" step="1"></label>
@@ -48,9 +49,14 @@
 </aside>
 <nav class="shelf" id="shelf" aria-label="Forma da pastilha"><div class="grp"><span>Forma</span><div id="formas"></div></div></nav>
 </div>
-<script src="js/difusao.js"></script>
-<script src="js/roteiros.js"></script>
-<script src="js/shaders.js"></script>
-<script src="js/app.js"></script>
+<script src="../../comum/tela.js?v=2"></script>
+<script src="../../comum/cena.js?v=2"></script>
+<script src="../../comum/conta.js?v=2"></script>
+<script src="../../comum/roteiro.js?v=2"></script>
+<script src="js/difusao.js?v=2"></script>
+<script src="js/formulas.js?v=2"></script>
+<script src="js/roteiros.js?v=2"></script>
+<script src="js/shaders.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
 </body>
 </html>

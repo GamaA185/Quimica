@@ -20,12 +20,14 @@ Coisas de Engenharia Química
 ```
 index.html        página inicial
 apps/<nome>/      um laboratório por pasta, com README e testes próprios
+comum/            o que todos usam: cena 3D, abas, fórmulas, roteiro e folha de estilo
+testes/           práticas dos roteiros (Node) e telas (navegador)
 ```
 
 Não há etapa de build. Para ver no computador, rode `python -m http.server` nesta pasta e abra http://localhost:8000. Para testar os cálculos, com Node 20 ou mais novo:
 
 ```bash
-node --test apps/orbitais/testes/fisica.test.js apps/orbitais/testes/ligacao.test.js apps/titulacao/testes/quimica.test.js apps/pastilha/testes/difusao.test.js apps/reator/testes/reator.test.js apps/reator/testes/formulas.test.js
+node --test testes/praticas.test.js apps/orbitais/testes/fisica.test.js apps/orbitais/testes/ligacao.test.js apps/titulacao/testes/quimica.test.js apps/pastilha/testes/difusao.test.js apps/reator/testes/reator.test.js apps/reator/testes/formulas.test.js
 ```
 
 ## Licença

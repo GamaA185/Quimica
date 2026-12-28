@@ -6,7 +6,8 @@
 <meta name="description" content="Laboratório 3D dos orbitais do hidrogênio, pela solução exata de Schrödinger, e da ligação entre dois átomos: ligante, antiligante, σ e π.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,500;1,500&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="../../comum/base.css?v=2">
+<link rel="stylesheet" href="css/estilo.css?v=2">
 </head>
 <body>
 <div class="app">
@@ -29,7 +30,7 @@
 </main>
 
 <aside>
-  <section id="p-explorar">
+  <section id="p-explorar" class="mexe">
     <div class="seg" id="modes"><button data-v="0">Superfície</button><button data-v="1">Nuvem</button><button data-v="2">Medições</button></div>
     <p class="note" id="mnote"></p>
     <label class="r" id="lp" for="prob">Probabilidade dentro da superfície <output id="op"></output><input id="prob" type="range" min="10" max="95" step="1"></label>
@@ -38,13 +39,13 @@
     <div class="nav" id="live" hidden><button id="pause">Pausar</button><button id="clear">Recomeçar</button></div>
     <div class="fig" id="stats" hidden></div>
   </section>
-  <section id="p-ligacao" hidden>
+  <section id="p-ligacao" class="mexe" hidden>
     <div class="seg" id="ls"><button data-v="1">Ligante: soma</button><button data-v="-1">Antiligante: cancela</button></div>
     <label class="r" for="dist">Distância entre os prótons <output id="lo"></output><input id="dist" type="range"></label>
     <p id="lx"></p><span class="sr" id="lf" aria-live="polite"></span>
     <div class="par2"><button id="lb">Soltar os átomos</button><button id="lq" hidden>Tirar energia</button></div>
   </section>
-  <section id="p-roteiro" class="step" hidden><p class="note" id="rg"></p><h3 id="rt"></h3><p id="rx"></p><p class="note" id="rn"></p><div class="nav"><button id="rp">Anterior</button><button id="rq" class="main">Próximo</button></div></section>
+  <section id="p-roteiro" class="step" hidden></section>
   <section id="p-jogo" hidden>
     <div class="score"><span id="gr"></span><b id="gs">0</b></div>
     <h3 id="gt"></h3><span class="sr" id="fala" aria-live="polite"></span><p class="note" id="gx"></p>
@@ -62,9 +63,15 @@
 <nav class="shelf" id="shelf" aria-label="Escolher orbital"><div class="ns" id="ns"><i>n</i></div><div id="list"></div></nav>
 </div>
 
-<script src="js/fisica.js"></script>
-<script src="js/ligacao.js"></script>
-<script src="js/shaders.js"></script>
-<script src="js/app.js"></script>
+<script src="../../comum/tela.js?v=2"></script>
+<script src="../../comum/cena.js?v=2"></script>
+<script src="../../comum/conta.js?v=2"></script>
+<script src="../../comum/roteiro.js?v=2"></script>
+<script src="js/fisica.js?v=2"></script>
+<script src="js/ligacao.js?v=2"></script>
+<script src="js/formulas.js?v=2"></script>
+<script src="js/roteiros.js?v=2"></script>
+<script src="js/shaders.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
 </body>
 </html>

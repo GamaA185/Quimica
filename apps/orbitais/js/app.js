@@ -1,11 +1,11 @@
 {
-const $=i=>document.getElementById(i),fmt=(x,d=1)=>x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−'),num=x=>x.toLocaleString('pt-BR',{maximumFractionDigits:2});
-const src=i=>SHADERS[i],cv=$('gl'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const fmt=(x,d=1)=>numero(x,d),num=x=>x.toLocaleString('pt-BR',{maximumFractionDigits:2});
+const src=i=>SHADERS[i],cv=$('gl'),still=parado;
 const nice=s=>s.replace(/[²³⁴]/g,c=>c),label=o=>o.lig?`${PARES[o.par].tipo}${o.s<0?'*':''}<sub>${PARES[o.par].sub}</sub>`:`${o.n}${LET[o.l]}${o.l?`<sub>${nice(SUBS[o.l][o.m])}</sub>`:''}`;
 const msOf=l=>{const a=[0];for(let i=1;i<=l;i++)a.push(i,-i);return a};
 
 /* ---------- Estado ---------- */
-const S={tab:'explorar',o:[4,3,-2],n:4,mode:0,p:50,cut:false,cd:0,nodes:false,fix:false,step:0,lig:{par:'1s',s:1,R:PARES['1s'].R0}};
+const S={tab:'explorar',o:[4,3,-2],n:4,mode:0,p:50,cut:false,cd:0,nodes:false,fix:false,lig:{par:'1s',s:1,R:PARES['1s'].R0}};
 let cur,prev=null,mix=0,sc=1,scT=1,B=1,zoom=1,quat=[0,0,0,1],qT=null,vel=[0,0],spin=!still,drag=null,k=0,dark=0,paused=false,job=null;
 
 /* ---------- Quaternions ---------- */
@@ -20,15 +20,8 @@ function mat(q){const r=rows(q),c=j=>[r[0][j],r[1][j],r[2][j]],X=c(2),Y=c(0),Z=c
 const deLado=(a,b)=>qm(view(a,b),qa(0,0,1,Math.PI/2));
 
 /* ---------- WebGL ---------- */
-const gl=cv.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:false,powerPreference:'high-performance'});
-let P,Dp,Pp,flo,temLin,ta=[],fb=[],W=0,H=0,ping=0,buf,ptN=0;
-function prog(v,f){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);gl.attachShader(p,h);p['s'+t]=h}
-  gl.bindAttribLocation(p,0,'a');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error((gl.getShaderInfoLog(p['s'+gl.FRAGMENT_SHADER])||'')+(gl.getShaderInfoLog(p['s'+gl.VERTEX_SHADER])||'')+gl.getProgramInfoLog(p));
-  const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(p,i).name;u[a.replace('[0]','')]=gl.getUniformLocation(p,a)}return{p,u}}
-const QUAD='#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0,1);}';
-function tex(w,h,f){const t=gl.createTexture(),lin=temLin&&f!==2;gl.bindTexture(gl.TEXTURE_2D,t);f===1?gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null):gl.texImage2D(gl.TEXTURE_2D,0,flo?(lin?gl.RGBA32F:gl.RGBA16F):gl.RGBA8,w,h,0,gl.RGBA,flo?(lin?gl.FLOAT:gl.HALF_FLOAT):gl.UNSIGNED_BYTE,null);
-  for(const q of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,q,gl.LINEAR);for(const q of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,q,gl.CLAMP_TO_EDGE);
-  const b=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,b);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return{t,b,w,h,free(){gl.deleteTexture(t);gl.deleteFramebuffer(b)}}}
+const cena=criarCena(cv,{montar,perdeu(){P=null;job=null;document.querySelector('.app').inert=false;$('photo').disabled=false},rs:.75,teto:.97}),{gl,prog,tex}=cena;
+let P,Dp,Pp,ta=[],fb=[],W=0,H=0,ping=0,buf,ptN=0;
 function targets(w,h){if(w===W&&h===H)return;ta.forEach(t=>t.free());ta=[tex(w,h),tex(w,h)];W=w;H=h;k=0}
 
 // dobra escala S e nível c nos coeficientes: campo = ψ(S·p)/√c, superfície em |campo|=1
@@ -77,16 +70,10 @@ function addPts(n){n=Math.min(n,MAX-ptN);if(n<=0)return;const d=cur.level(S.p/10
 function stats(){$('stats').innerHTML=[[ptN.toLocaleString('pt-BR'),'elétrons medidos'],cur?.lig?[ptN?fmt(sumR/ptN*100,1)+'%':'–',`entre os núcleos (exato: ${fmt(cur.meio*100,1)}%)`]:[ptN?fmt(sumR/ptN,2)+' a₀':'–',`distância média (exata: ${fmt(cur?.mean||0,1)})`],[ptN?fmt(inN/ptN*100,1)+'%':'–',`dentro da superfície de ${S.p}%`]].map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('')}
 
 /* ---------- Laço ---------- */
-let last=0,rs=.75,ss=1,idle=0,ue=0,auto=!still,giro=0,naTela=true;
+let last=0,ss=1,idle=0,ue=0,auto=!still,giro=0,naTela=true;
 new IntersectionObserver(e=>naTela=e[0].isIntersecting).observe(cv);
-/* Nitidez em movimento: mede de 20 em 20 quadros. Baixa se estiver lento, sobe até o teto que já deu certo.
-   Se baixar três vezes não acelera, quem limita é o navegador (economia de energia): devolve a nitidez. */
-const Q={n:0,s:0,teto:.97,antes:0,inicio:0,inutil:0,fixo:false};
-function regula(ms){if(Q.fixo||ms>700)return;Q.s+=ms;if(++Q.n<20)return;const m=Q.s/Q.n;Q.n=Q.s=0;
-  if(m>30){if(rs<.285)return;Q.inutil=Q.antes&&m>Q.antes*.92?Q.inutil+1:0;if(!Q.antes)Q.inicio=rs;if(Q.inutil>=3){rs=Q.inicio;Q.fixo=true;return}Q.teto=rs;Q.antes=m;rs=Math.max(.28,rs*.8)}
-  else{Q.antes=0;if(m<21&&rs*1.1<Q.teto)rs*=1.1}}
 function moving(){return solta||indo||drag||spin||qT||prev||Math.abs(sc-scT)>.0015*scT||Math.hypot(...vel)>.0004}
-function size(m){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),w=Math.max(2,Math.round(r.width*d)),h=Math.max(2,Math.round(r.height*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;k=0;ss=Math.min(1,Math.sqrt(2.4e6/(w*h)));rule()}const s=m?rs:ss;targets(Math.max(2,Math.round(w*s)),Math.max(2,Math.round(h*s)))}
+function size(m){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),w=Math.max(2,Math.round(r.width*d)),h=Math.max(2,Math.round(r.height*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;k=0;ss=Math.min(1,Math.sqrt(2.4e6/(w*h)));rule()}const s=m?cena.rs:ss;targets(Math.max(2,Math.round(w*s)),Math.max(2,Math.round(h*s)))}
 function tick(t){requestAnimationFrame(tick);const bruto=t-last,dt=Math.min(bruto,100)||16;last=t;if(!cur||!P)return;
   if(tq.length&&!job){for(let i=0,e=performance.now();i<4&&tq.length&&performance.now()-e<14;i++)nextThumb()}
   if(!naTela&&!job)return;
@@ -98,10 +85,10 @@ function tick(t){requestAnimationFrame(tick);const bruto=t-last,dt=Math.min(brut
     if(qT){const f=1-Math.exp(-dt*.007);let d=quat.reduce((s,v,i)=>s+v*qT[i],0);const g=d<0?-1:1;quat=qn(quat.map((v,i)=>v+(qT[i]*g-v)*f));if(Math.abs(d)>.999995){quat=qT;qT=null}}
     sc*=(scT/sc)**(1-Math.exp(-dt*.009));if(Math.abs(sc-scT)<.0015*scT)sc=scT;if(prev){mix+=dt/650;if(mix>=1)prev=null}
     B=bound(cur,sc);if(prev)B=Math.max(B,bound(prev,prev.sc));k=0;axes();rule();
-    regula(bruto)}
+    cena.medir(bruto)}
   if(S.mode===2&&!paused&&!prev){born+=dt;const want=S.tab==='jogo'?(G.done?0:Math.min(6000,6*(born/1000)**2.1)):Math.min(MAX,30*(born/1000)+14*(born/1000)**3.1);if(want>ptN){addPts(Math.min(1500,Math.floor(want-ptN)));stats();if(S.tab==='jogo')gscore();if(!m&&k>=1){show(null,cv.width,cv.height,ta[ping].t)}}}
-  const acc=!m&&flo?1:0,cap=S.mode===2?24:320;
-  if(k<(flo?cap:1)||m){size(m);if(!m&&k>4&&bruto>140&&bruto<3000&&ss>.3&&k<12){ss*=.75;return}draw(acc);k++;$('q').textContent=m||!flo||S.mode===2?'':k<cap?`Refinando a imagem: ${Math.round(k/cap*100)}%`:'Imagem finalizada'}}
+  const acc=!m&&cena.flo?1:0,cap=S.mode===2?24:320;
+  if(k<(cena.flo?cap:1)||m){size(m);if(!m&&k>4&&bruto>140&&bruto<3000&&ss>.3&&k<12){ss*=.75;return}draw(acc);k++;$('q').textContent=m||!cena.flo||S.mode===2?'':k<cap?`Refinando a imagem: ${Math.round(k/cap*100)}%`:'Imagem finalizada'}}
 
 /* ---------- Foto 4K em blocos, para não travar a placa ---------- */
 function photo(done){const as=cv.width/cv.height,w=as>1?3840:Math.round(3840*as),h=as>1?Math.round(3840/as):3840;job={w,h,s:0,i:0,N:64,a:[tex(w,h,2),tex(w,h,2)],done,x:4,y:4};document.querySelector('.app').inert=true}
@@ -164,11 +151,11 @@ function frase(m){if(m.par==='2ps')return m.s>0?'Os lobos se encontram de frente
 const chegou=()=>cur.s>0?Math.abs(cur.R-minA.R)<.13:cur.R>6.5;
 const FREIO=.09; // 1/fs, quando algo tira energia da molécula
 function painelL(){const p=PARES[cur.par],d=$('dist'),t=`${fmt(cur.R,2)} a₀ (${fmt(cur.R*ANG,2)} Å)`;minA=minA||minimo('1s',1);[d.min,d.max]=p.R;d.step=p.passo;d.value=cur.R;$('lo').textContent=t;d.setAttribute('aria-valuetext',t);$('lx').textContent=frase(cur);
-  document.querySelectorAll('#ls button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===cur.s));$('ls').hidden=S.tab==='roteiro';$('lb').hidden=!p.energia;$('lb').textContent=solta?'Parar':!p.energia||!chegou()?'Soltar os átomos':cur.s>0?'Afastar e soltar':'Aproximar e soltar';$('lq').hidden=!p.energia||cur.s<0||!solta;$('lq').setAttribute('aria-pressed',!!solta?.atrito)}
+  document.querySelectorAll('#ls button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===cur.s));$('lb').hidden=!p.energia;$('lb').textContent=solta?'Parar':!p.energia||!chegou()?'Soltar os átomos':cur.s>0?'Afastar e soltar':'Aproximar e soltar';$('lq').hidden=!p.energia||cur.s<0||!solta;$('lq').setAttribute('aria-pressed',!!solta?.atrito)}
 function soltar(){if(solta){setR(cur.R);return}const vaiSoltar=()=>{if(still||!P){setR(cur.s>0?minA.R:PARES['1s'].R[1]);fim();return}prev=indo=null;solta={R:cur.R,v:0,t:0,atrito:0,E:cur.E};painelL()};chegou()?vai(cur.s>0?5:2,vaiSoltar):vaiSoltar()}
 const fim=()=>{$('lf').textContent=`${cur.s>0?'Os átomos pararam a':'Os átomos se afastaram até'} ${fmt(cur.R,2)} a₀.`};
 // um quadro com outra distância: grade rápida e só o que muda na tela
-function quadro(R){const[a,b]=PARES[cur.par].R;cur=molecula(cur.par,cur.s,Math.max(a,Math.min(b,R)),true);sc=scT=fit(cur);clearPts();if(S.mode===2){addPts(1500);stats()}painelL();if(!$('p-dados').hidden){chartL();perfil();infoL()}}
+function quadro(R){const[a,b]=PARES[cur.par].R;cur=molecula(cur.par,cur.s,Math.max(a,Math.min(b,R)),true);sc=scT=fit(cur);clearPts();if(S.mode===2){addPts(1500);stats()}painelL();if(!$('p-dados').hidden){chartL();perfil();infoL()}AULA.vivo()}
 // movimento real em câmera lenta: massa do próton, força da curva de energia e, se pedido, um freio
 function passo(dt){const e=solta,f=Math.min(dt,50)/1000*LENTA;e.t+=f;mover(e,cur.s,f,e.atrito);e.E=total(e,cur.s);
   if(e.R>=PARES['1s'].R[1]){setR(7);fim();return}if(cur.s>0&&e.E-minA.E<.004){setR(minA.R);fim();return}quadro(e.R)}
@@ -201,9 +188,9 @@ function sync(){if(!cur)return;scT=fit(cur);B=bound(cur,sc);k=0;
   $('mnote').textContent=NOTE[S.mode];$('lp').hidden=S.mode===1;$('op').textContent=S.p+'%';$('prob').value=S.p;$('cut').setAttribute('aria-pressed',S.cut);$('nodes').setAttribute('aria-pressed',S.nodes);$('nodes').disabled=S.mode!==0;for(const[i,x]of[['prob',S.p+'%'],['cutd',S.cd+'%']])$(i).setAttribute('aria-valuetext',x);$('scale').setAttribute('aria-pressed',S.fix);
   $('lc').hidden=!S.cut;$('oc').textContent=S.cd;$('cutd').value=S.cd;$('live').hidden=$('stats').hidden=S.mode!==2||S.tab!=='explorar'&&S.tab!=='ligacao';$('leg').hidden=S.mode===2;$('pause').textContent=paused?'Continuar':'Pausar';$('spin').setAttribute('aria-pressed',spin);
   $('shelf').hidden=S.tab==='jogo';for(const t of ABAS){$('p-'+t).hidden=t!==S.tab;$('t-'+t).setAttribute('aria-selected',t===S.tab)}
-  {const L=!!cur.lig;if(S.tab==='ligacao')$('p-explorar').hidden=false;$('p-ligacao').hidden=!L||S.tab==='jogo';$('ns').hidden=L;document.querySelector('aside').classList.toggle('lig',L);if(L)painelL()}
+  {const L=!!cur.lig;if(S.tab==='ligacao'||S.tab==='roteiro')$('p-explorar').hidden=false;$('p-ligacao').hidden=!L||S.tab==='jogo';$('ns').hidden=L;document.querySelector('aside').classList.toggle('lig',L);if(L)painelL()}
   document.querySelectorAll('.sub button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.i===cur.id));document.querySelectorAll('#ns button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===S.n));
-  {const b=document.querySelector('.sub button[aria-pressed=true]'),L=$('list');if(b&&b.dataset.i!==seen){seen=b.dataset.i;L.scrollLeft=b.offsetLeft-L.offsetLeft-L.clientWidth/2+41}}info();if(!$('p-dados').hidden)chart();stats();rule();axes()}
+  {const b=document.querySelector('.sub button[aria-pressed=true]'),L=$('list');if(b&&b.dataset.i!==seen){seen=b.dataset.i;L.scrollLeft=b.offsetLeft-L.offsetLeft-L.clientWidth/2+41}}info();if(!$('p-dados').hidden)chart();stats();rule();axes();document.querySelector('.app').dataset.tab=S.tab;AULA.vivo()}
 function shelf(){estante='o';const L=$('list');L.textContent='';lazy.length=0;for(let l=0;l<S.n;l++){const d=document.createElement('div');d.className='sub';d.innerHTML=`<i>${S.n}${LET[l]}</i>`;
   for(const m of msOf(l)){const o={id:[S.n,l,m].join(),n:S.n,l,m},b=document.createElement('button');b.dataset.i=o.id;b.title=`n=${o.n}, l=${l}, |m|=${Math.abs(m)}`;const c=document.createElement('canvas');c.width=c.height=TH;b.append(c);const s=document.createElement('span');s.textContent=l?SUBS[l][m]:'s';s.style.fontSize=s.textContent.length>8?'11.5px':'';b.append(s);b.setAttribute('aria-label',`Orbital ${S.n}${LET[l]} ${SUBS[l][m]}`);const nn=S.n;b.onclick=()=>setO(nn,l,m);d.append(b);
     if(pics[o.id])c.getContext('2d').putImageData(pics[o.id],0,0);else lazy.push([S.n,l,m,c])}L.append(d)}L.scrollLeft=0;seen=''}
@@ -227,31 +214,10 @@ cv.addEventListener('wheel',e=>{e.preventDefault();setZoom(zoom*Math.exp(-e.delt
 cv.addEventListener('keydown',e=>{const a={ArrowLeft:[0,1,0,-.14],ArrowRight:[0,1,0,.14],ArrowUp:[1,0,0,-.14],ArrowDown:[1,0,0,.14]}[e.key];if(a){e.preventDefault();spin=false;qT=null;quat=qn(qm(qa(...a),quat));sync()}else if(e.key==='+'||e.key==='=')setZoom(zoom*1.12);else if(e.key==='-')setZoom(zoom/1.12)});
 
 /* ---------- Roteiro ---------- */
-function topo(id) {
-  const a = document.querySelector('aside'), c = $('stage');
-  if (getComputedStyle(a).overflowY === 'visible') scrollTo(0, $(id).getBoundingClientRect().top + scrollY - c.offsetHeight - 14); // em pé: logo abaixo da cena presa
-  else { a.scrollTop = 0; if (document.documentElement.scrollHeight > innerHeight + 4) scrollTo(0, c.offsetTop); }
-}
-const foco = (e) => { e.tabIndex = -1; e.focus({ preventScroll: true }); };
-const TOUR=[
-{t:'O elétron não orbita',x:'Este é o hidrogênio no estado de menor energia, 1s. Não há trajetória: a equação de Schrödinger só diz onde o elétron tem mais chance de ser encontrado. A nuvem é essa chance.',n:'Arraste para girar. É uma esfera: todas as direções são iguais.',s:{o:[1,0,0],mode:1}},
-{t:'Uma medição, um ponto',x:'Meça a posição e você encontra o elétron inteiro em um lugar só. Repita em milhares de átomos iguais e a forma do orbital aparece aos poucos.',n:'Repare no plano vazio no meio do 2p: nunca cai ponto exatamente ali.',s:{o:[2,1,0],mode:2}},
-{t:'A superfície é uma escolha',x:'A nuvem não tem borda. Os desenhos dos livros mostram a menor região que guarda uma fração da probabilidade. Aqui ela guarda 50%.',n:'As cores são o sinal de ψ. Ele não se mede sozinho, mas decide se dois orbitais se somam ou se cancelam numa ligação.',s:{o:[2,1,0],mode:0}},
-{t:'Existe um lobo dentro do lobo',x:'Dentro do 3p há outro par de lobos, menor e com o sinal trocado. O corte mostra o que os separa: uma casca onde ψ = 0, a 6 a₀ do núcleo.',n:'Compare com o gráfico: a marca vermelha é essa casca.',s:{o:[3,1,0],mode:0,cut:true}},
-{t:'Nós contam a história toda',x:'Todo orbital tem n − 1 nós. Desses, l são angulares (planos e cones) e o resto são cascas esféricas. Este 4d (z²) tem 3: dois cones e uma casca.',n:'As películas transparentes são os lugares onde ψ = 0.',s:{o:[4,2,0],mode:0,nodes:true}},
-{t:'Por que cresce tão rápido',x:'Agora a escala está travada. Do 1s ao 4f o raio médio vai de 1,5 a 18 a₀, 12 vezes. A cauda decai como e^(−r/n), n vezes mais longe. Quando l é o maior possível (1s, 2p, 3d, 4f), o pico fica a n dessas distâncias: n × n = n².',n:'Clique em 1, 2, 3, 4 e 5 na barra de níveis e veja o tamanho saltar.',s:{o:[4,3,-2],mode:0,fix:true}},
-{t:'Dois prótons, um elétron',x:'Agora entra outro próton: é o íon H₂⁺. A esta distância, 7 a₀, o orbital é só um par de esferas, e o elétron tem a mesma chance de estar em cada uma.',n:'Diminua a distância. O véu em volta é o resto da nuvem: ele se junta antes das peças.',s:{lig:['1s',1,7],mode:0}},
-{t:'Sinais iguais se somam',x:'Com o mesmo sinal, as duas ondas se reforçam no meio. A 2 a₀, há 64% de chance de achar o elétron entre os núcleos, onde ele puxa os dois ao mesmo tempo. Esse é o orbital ligante, σ.',n:'No gráfico das ondas, as tracejadas são cada átomo e a cheia é a soma. Separar os átomos daqui custa 2,79 eV.',s:{lig:['1s',1,2],mode:0}},
-{t:'Sinais opostos se cancelam',x:'Mesma distância, com um dos sinais trocado. No meio aparece um plano onde ψ = 0, e a chance de achar o elétron entre os núcleos cai para 23%. É o antiligante, σ*.',n:'Aperte "Soltar os átomos": com pouco elétron no meio, eles se afastam.',s:{lig:['1s',-1,2],mode:0,nodes:true}},
-{t:'A ligação é um poço',x:'Os átomos estão a 5 a₀ e a energia ainda desce para a esquerda. Solte: eles passam do ponto, voltam e vibram sem parar, uma volta a cada 29 femtossegundos. Aperte "Tirar energia" e eles assentam em 2,00 a₀: é o comprimento da ligação.',n:'Na natureza, quem costuma levar a energia embora é uma batida com outra molécula. Sem isso, dois átomos que se encontram se separam de novo.',s:{lig:['1s',1,5],mode:0}},
-{t:'2p de frente: ligação σ',x:'Dois lobos 2p apontam um para o outro, sobre o eixo que une os prótons. A chance de o elétron estar entre os núcleos sobe para 68%. A 9 a₀ a sobreposição chega ao máximo, S = 0,33.',n:'O corte mostra os lobos se juntando no meio.',s:{lig:['2ps',1,9],mode:0,cut:true}},
-{t:'O antiligante σ* do 2p',x:'Com sinais opostos as ondas se cancelam no meio e os lobos de dentro encolhem. Sobram só 11% de chance entre os núcleos: o elétron vai para as pontas de fora.',n:'Compare com a parada anterior: mesmos átomos, mesma distância, só o sinal mudou.',s:{lig:['2ps',-1,9],mode:0,cut:true}},
-{t:'2p de lado: ligação π',x:'Agora os 2p estão em paralelo. Eles se juntam dos dois lados do eixo, mas sobre o eixo a chance continua zero. A sobreposição é menor: S = 0,22, contra 0,33 na σ.',n:'Por isso, nesta distância, a ligação π segura menos que a σ.',s:{lig:['2pp',1,9],mode:0}},
-{t:'O antiligante π*',x:'Quatro lobos, com sinais alternados. Há dois planos vazios: o que contém o eixo e o que passa no meio, entre os prótons.',n:'Um elétron aqui enfraquece a ligação π. É o que a luz faz ao excitar uma dupla C=C.',s:{lig:['2pp',-1,9],mode:0,nodes:true}},
-{t:'A π precisa de átomos próximos',x:'Afaste os prótons para 13 a₀. A sobreposição σ cai de 0,33 para 0,21, mas a π quase some: 0,06. Os lobos paralelos param de se tocar primeiro.',n:'É uma das razões de C=C ser comum e Si=Si ser rara: o silício é maior.',s:{lig:['2pp',1,13],mode:0}}];
-const NA=TOUR.findIndex(t=>t.s.lig);
-function tour(i){S.step=i;const T=TOUR[i];{const{lig,o,...v}=T.s;Object.assign(S,{mode:0,cut:false,nodes:false,fix:false,cd:0,p:50},v)}solta=indo=null;paused=false;zoom=1;$('rg').textContent=`${T.s.lig?'Ligação':'Átomo'}: parada ${T.s.lig?i-NA+1:i+1} de ${T.s.lig?TOUR.length-NA:NA}`;$('rt').textContent=T.t;$('rx').textContent=T.x;$('rn').textContent=T.n;$('rp').disabled=!i;$('rq').textContent=i<TOUR.length-1?'Próximo':'Ir para o jogo';if(S.cut)spin=false;if(T.s.lig){const[p,g,R]=T.s.lig;if(cur?.lig&&cur.par===p&&cur.s===g&&!still&&P){setL(p,g,cur.R);vai(R)}else setL(p,g,R)}else setO(...T.s.o);topo('p-roteiro')}
-$('rp').onclick=()=>tour(S.step-1);$('rq').onclick=()=>{if(S.step<TOUR.length-1)tour(S.step+1);else{go('jogo');foco($('gt'))}};
+const AULA=criarRoteiro({grupos:TOUR,trava:['shelf'],fim(){go('jogo');foco($('gt'))},
+  estado:()=>Object.assign(Object.create(cur),{p:S.p,solta:!!solta}),
+  carregar({s}){const{lig,o,...v}=s;Object.assign(S,{mode:0,cut:false,nodes:false,fix:false,cd:0,p:50},v);solta=indo=null;paused=false;zoom=1;if(S.cut)spin=false;
+    if(lig){const[p,g,d]=lig;if(cur?.lig&&cur.par===p&&cur.s===g&&!still&&P){setL(p,g,cur.R);vai(d)}else setL(p,g,d)}else setO(...o)}});
 
 /* ---------- Jogo ---------- */
 const G={r:0,s:0,done:false,opt:[]};const pick=a=>a[Math.random()*a.length|0];
@@ -278,21 +244,16 @@ $('gn').onclick=()=>{round();$('go').firstChild.focus({preventScroll:true})};
 /* ---------- Abas e início ---------- */
 let kept=null;
 function go(t){if(t===S.tab&&t!=='roteiro')return;if(S.tab==='explorar'||S.tab==='ligacao')kept={...S};solta=indo=null;if(S.tab==='jogo'){spin=false;if(!G.done)G.r--}S.tab=t;$('cut').hidden=false;const tg=$('cut').parentNode;(t==='jogo'?$('p-jogo'):$('p-explorar')).append(tg,$('lc'));if(t!=='jogo'){$('p-explorar').insertBefore(tg,$('live'));$('p-explorar').insertBefore($('lc'),$('live'))}$('nodes').hidden=t==='jogo';$('scale').hidden=t==='jogo'||t==='ligacao';
-  if(t==='explorar'){const step=S.step;if(kept)Object.assign(S,kept,{tab:t,step});G.done=true;shelf();setO(...S.o)}else if(t==='ligacao'){const step=S.step;if(kept)Object.assign(S,kept,{tab:t,step});G.done=true;spin=auto=false;const R=S.lig.R;if(!viu&&!still&&P&&S.lig.par==='1s'){setL('1s',S.lig.s,7);S.lig.R=R;vai(R)}else setL(S.lig.par,S.lig.s,R);viu=true}else if(t==='roteiro')tour(S.step);else round();sync()}
-for(const t of ABAS)$('t-'+t).onclick=()=>go(t);
+  if(t==='explorar'){if(kept)Object.assign(S,kept,{tab:t});G.done=true;shelf();setO(...S.o)}else if(t==='ligacao'){if(kept)Object.assign(S,kept,{tab:t});G.done=true;spin=auto=false;const R=S.lig.R;if(!viu&&!still&&P&&S.lig.par==='1s'){setL('1s',S.lig.s,7);S.lig.R=R;vai(R)}else setL(S.lig.par,S.lig.s,R);viu=true}else if(t==='roteiro')AULA.abrir(AULA.i);else round();sync()}
 const mq=matchMedia('(prefers-color-scheme:dark)'),theme=()=>{const a=document.documentElement.dataset.theme;dark=a?+(a==='dark'):+mq.matches;k=0};mq.addEventListener('change',theme);const mo=new MutationObserver(theme);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});theme();
 const ro=new ResizeObserver(()=>{if(cur){k=0;rule();if(!$('p-dados').hidden)chart()}});ro.observe($('stage'));ro.observe($('chart'));
 const d={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}};
-function fotoPronta(){if(!flo)return;const b=$('photo');b.hidden=false;b.onclick=()=>{if(job)return;b.disabled=true;prev=qT=null;vel=[0,0];spin=false;sync();photo(async data=>{b.disabled=false;try{await d.save({filename:S.tab==='jogo'&&!G.done?'orbital-misterioso.png':cur.lig?`ligacao-${cur.par}-${cur.s>0?'ligante':'antiligante'}.png`:`orbital-${cur.n}${LET[cur.l]}-m${cur.m}.png`,data})}catch{$('q').textContent='A foto não foi salva'}})}}
-function aviso(x){let f=$('fail');if(!f){f=document.createElement('p');f.id='fail';$('stage').append(f)}f.textContent=x;f.hidden=!x}
-function ligar(){try{if(!gl)throw Error('WebGL2');flo=!!gl.getExtension('EXT_color_buffer_float');temLin=!!gl.getExtension('OES_texture_float_linear');Dp=prog(QUAD,src('ds'));Pp=prog(src('pv'),src('pf'));buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,pos,gl.DYNAMIC_DRAW);P=prog(QUAD,src('fs'));ta=[];tt=null;W=H=k=0;aviso('')}
-  catch(e){console.error(e);P=null;aviso('O 3D precisa de WebGL 2. Ative a aceleração por hardware nas configurações do navegador e recarregue. Os gráficos e números continuam funcionando.')}}
+function fotoPronta(){if(!cena.flo)return;const b=$('photo');b.hidden=false;b.onclick=()=>{if(job)return;b.disabled=true;prev=qT=null;vel=[0,0];spin=false;sync();photo(async data=>{b.disabled=false;try{await d.save({filename:S.tab==='jogo'&&!G.done?'orbital-misterioso.png':cur.lig?`ligacao-${cur.par}-${cur.s>0?'ligante':'antiligante'}.png`:`orbital-${cur.n}${LET[cur.l]}-m${cur.m}.png`,data})}catch{$('q').textContent='A foto não foi salva'}})}}
+function montar(){Dp=prog(QUAD,src('ds'));Pp=prog(src('pv'),src('pf'));buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,pos,gl.DYNAMIC_DRAW);P=prog(QUAD,src('fs'));ta=[];tt=null;W=H=k=0}
 function start(d){if(d?.S){Object.assign(S,d.S);if(d.quat)quat=d.quat}
-  ligar();
+  cena.ligar();
   const n=S.n;S.n=0;S.o[0]=n;const o=S.o,t=S.tab;S.tab='explorar';if(!d?.quat)quat=view(-1.5,.3);setO(...o);if(t==='roteiro')go(t);requestAnimationFrame(tick)}
-cv.addEventListener('webglcontextlost',e=>{e.preventDefault();P=null;job=null;document.querySelector('.app').inert=false;$('photo').disabled=false;aviso('A placa de vídeo reiniciou. Voltando…')});
-cv.addEventListener('webglcontextrestored',ligar);
-{const abas=[...document.querySelectorAll('[role=tab]')];abas.forEach((b,i)=>{b.setAttribute('aria-controls','p-'+b.id.slice(2));b.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){const x=abas[(i+d+abas.length)%abas.length];x.focus();x.click()}}})}
-self.__lab={S,G,setO,setL,setR,soltar,get cur(){return cur},get solta(){return solta},sync,go,tour,round,guess,get k(){return k},get pt(){return ptN},stop(){spin=false;qT=null;vel=[0,0]},pose(y,p){quat=view(y,p);qT=null;spin=false;k=0},get sc(){return sc},born(v){born=v}};
+abas(go);
+self.__lab={S,G,setO,setL,setR,soltar,get cur(){return cur},get solta(){return solta},sync,go,ir:go,R:AULA,round,guess,get k(){return k},get pt(){return ptN},stop(){spin=false;qT=null;vel=[0,0]},pose(y,p){quat=view(y,p);qT=null;spin=false;k=0},get sc(){return sc},born(v){born=v}};
 start();fotoPronta();
 }

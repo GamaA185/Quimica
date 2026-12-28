@@ -8,7 +8,7 @@ Uma pastilha porosa cortada em 3D, com a cor mostrando até onde o reagente cheg
 
 - **Bancada:** esfera, cilindro e lâmina; tamanho, velocidade da reação, difusão e espessura da casca com metal. Mostra o perfil de concentração, o módulo de Thiele (φ) e o fator de efetividade (η).
 - **Moléculas:** passeio ao acaso com o mesmo φ. Reagente em azul, produto em vermelho, numa fatia junto ao corte.
-- **Roteiro:** dez paradas, com um roteiro para cada forma.
+- **Roteiro:** dez paradas, com um roteiro para cada forma. Cada parada tem duas partes: a teoria mostra a fórmula com os números da cena, e a prática libera os controles com um objetivo.
 - **Jogo:** achar a casca mais fina que mantém a produção pedida.
 
 ## Como funciona
@@ -26,7 +26,8 @@ Alguns livros usam φ = R·√(k/Dₑ) para a esfera. Esse valor é três vezes 
 | Arquivo | Conteúdo |
 | :-- | :-- |
 | `js/difusao.js` | perfil, efetividade, casca mínima e moléculas |
-| `js/roteiros.js` | textos das paradas, com os números que os testes conferem |
+| `js/formulas.js` | fórmulas com os números do momento |
+| `js/roteiros.js` | textos e práticas das paradas, com os números que os testes conferem |
 | `js/shaders.js` | pastilha, corte e luz em GLSL (WebGL 2) |
 | `js/app.js` | cena, controles, gráficos, roteiro e jogo |
 | `testes/difusao.test.js` | conferência contra as fórmulas exatas |

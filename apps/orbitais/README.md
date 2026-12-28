@@ -8,7 +8,7 @@ Laboratório 3D dos orbitais do átomo de hidrogênio, de n = 1 a 5 (55 orbitais
 
 - **Explorar:** superfície de 10 a 95% de probabilidade, nuvem de |ψ|² e medições ponto a ponto; corte, nós, escala fixa e foto em 4K.
 - **Ligação:** dois prótons e um elétron (H₂⁺). Aproxime os átomos e veja os orbitais se somarem (ligante) ou se cancelarem (antiligante), com 1s, 2p de frente (σ) e 2p de lado (π); no 1s, solte os átomos e veja a molécula vibrar.
-- **Roteiro:** 15 paradas: seis no átomo, de "o elétron não orbita" até por que o tamanho cresce com n², e nove na ligação.
+- **Roteiro:** 15 paradas: seis no átomo, de "o elétron não orbita" até por que o tamanho cresce com n², e nove na ligação. Cada parada tem duas partes: a teoria mostra a fórmula com os números da cena, e a prática libera os controles com um objetivo.
 - **Jogo:** adivinhar o orbital com o menor número de medições; as duas últimas das sete rodadas são de ligação.
 
 ## Como funciona
@@ -48,6 +48,7 @@ Limites do modelo:
 | `js/fisica.js` | função de onda, níveis de probabilidade e sorteio de posições |
 | `js/ligacao.js` | combinação de dois orbitais: integrais, energia, níveis e sorteio |
 | `js/shaders.js` | traçado de raios em GLSL (WebGL 2) |
+| `js/formulas.js`, `js/roteiros.js` | fórmulas com os números do momento, textos e práticas |
 | `js/app.js` | cena, controles, roteiro e jogo |
 | `testes/` | conferência contra os valores exatos |
 

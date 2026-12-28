@@ -9,7 +9,7 @@ Um tanque agitado contínuo (CSTR) com reação que solta calor, em 3D e em temp
 - **Bancada:** água da camisa, vazão, concentração e temperatura da entrada; cortar a água, ligar o controle automático e dar um tranco de 10 °C. Mostra o calor gerado e o retirado, a temperatura no tempo e o ciclo temperatura contra conversão.
 - **A conta agora:** 12 fórmulas do CSTR com os números do momento: tempo no tanque, velocidade, conversão, calor gerado e retirado, camisa, balanço, temperatura sem água, estabilidade, oscilação e controlador.
 - **Situações:** as contas, partida, três estados, falta de água, oscilação e automático.
-- **Roteiro:** 26 paradas. As oito primeiras montam as fórmulas uma a uma; as outras 18 usam essas fórmulas em cada situação.
+- **Roteiro:** 26 paradas. As oito primeiras montam as fórmulas uma a uma; as outras 18 usam essas fórmulas em cada situação. Em 15 delas, depois da teoria os controles são liberados com um objetivo.
 - **Jogo, Calcular:** seis desafios com números sorteados. O campo aceita contas (`1,2/8*60`, `exp(-9064/343)`), explica os erros mais comuns e manda a resposta para o reator.
 - **Jogo, Operar:** cinco turnos controlando só a água. Conta o que sai abaixo de 82 °C.
 
@@ -38,7 +38,7 @@ Nos encontros das curvas de calor, a linearização diz se o reator para ali soz
 | :-- | :-- |
 | `js/reator.js` | balanços, regimes, estabilidade, controlador e turnos do jogo |
 | `js/formulas.js` | fórmulas com os números do momento, calculadora do campo e desafios |
-| `js/roteiros.js` | textos das paradas, com os números que os testes conferem |
+| `js/roteiros.js` | textos e práticas das paradas, com os números que os testes conferem |
 | `js/shaders.js` | vidro, líquido, bolhas, vapor e luz em GLSL (WebGL 2) |
 | `js/app.js` | cena, controles, gráficos, roteiro e jogo |
 | `testes/` | balanços, estabilidade, números dos roteiros, turnos, fórmulas e 300 sorteios de cada desafio |

@@ -1,12 +1,9 @@
 /* ---------- As fórmulas do CSTR, com os números do momento, e os desafios de cálculo ----------
    Cada fórmula tem o símbolo (simb), a conta feita com o estado atual (conta) e o significado das letras (onde).
    `val` é o resultado sem arredondar: os testes comparam com reator.js. */
-if (typeof module !== 'undefined') Object.assign(globalThis, require('./reator.js'));
-const nf = (x, d = 1) => x.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: false }).replace('-', '−');
+if (typeof module !== 'undefined') Object.assign(globalThis, require('../../../comum/conta.js'), require('./reator.js'));
 const nk = (k) => nf(k, k < 0.1 ? 3 : 2);
-const fr = (a, b) => `<span class="fr"><span>${a}</span><span>${b}</span></span>`;
-const L_ = (s, sub) => `<i>${s}</i>${sub ? `<sub>${sub}</sub>` : ''}`;
-const Tk = L_('T'), T0_ = L_('T', '0'), Ta_ = L_('T', 'a'), C0_ = L_('C', '0'), dH_ = '(−Δ<i>H</i>)', rc_ = L_('ρc'), Qg = L_('Q', 'gerado'), Qs = L_('Q', 'sai'), ex = (x) => `e<sup>${x}</sup>`;
+const Tk = L_('T'), T0_ = L_('T', '0'), Ta_ = L_('T', 'a'), C0_ = L_('C', '0'), dH_ = '(−Δ<i>H</i>)', rc_ = L_('ρc'), Qg = L_('Q', 'gerado'), Qs = L_('Q', 'sai');
 const ONDE = {
   tau: ['τ', 'tempo que o líquido fica no tanque'], V: ['V', 'volume: 1,2 m³'], q: ['q', 'vazão de alimentação'], k: ['k', 'velocidade da reação, 1/min'], k0: ['k₀', '2,827·10¹¹ 1/min'], ER: ['E/R', '9064 K, a barreira de energia'], TK: ['T', 'temperatura em kelvin (°C + 273)'],
   X: ['X', 'conversão: parte do óxido que reagiu'], C0: ['C₀', 'óxido na entrada, kmol/m³'], C: ['C', 'óxido dentro do tanque, kmol/m³'], dH: ['−ΔH', '84670 kJ liberados por kmol'], rc: ['ρc', '3568 kJ para esquentar 1 m³ em 1 °C'], T0: ['T₀', 'temperatura da entrada'], Ta: ['Tₐ', 'temperatura da água que entra na camisa'],
@@ -28,22 +25,6 @@ const FORMULAS = {
   osc: { nome: 'Oscilação', simb: `${fr(`${dH_}`, rc_)} · ${L_('C')} · ${fr('d<i>k</i>', `d${Tk}`)} &gt; ${fr('2', L_('τ'))} + ${L_('k')} + ${fr(L_('K'), `${L_('V')} · ${rc_}`)}`, onde: ['C', 'k', 'tau', 'K'], conta: (x) => { const p = efetivo(x), r = regimes(p).at(-1), k = kT(r.T), a = SUBIDA * r.C * k * REA.EaR / (r.T * r.T), b = 2 / tau(p) + k + troca(p.w) * 60 / (REA.V * REA.rc); return { val: a - b, num: `${nf(a, 2)} ${a > b ? '&gt;' : '&lt;'} ${nf(b, 2)} por min: <b>${a > b ? 'oscila' : 'assenta'}</b>`, nota: `Conta feita no ponto de encontro das curvas, ${nf(r.T - ZERO, 0)} °C. À esquerda, o que empurra; à direita, o que freia.` }; } },
   pi: { nome: 'Controlador', simb: `${L_('w')} = 2 + ${L_('K', 'c')} · (${L_('e')} + ${fr('1', L_('T', 'i'))}∫${L_('e')} d<i>t</i>)`, onde: ['w', 'e', 'pi'], conta: (x) => { if (x.ctrl === null) return { val: x.p.w, num: '<b>desligado</b>: a água é a que você escolher' }; const e = x.Tc - x.ctrl; return { val: x.p.w, num: `2 + 2 · (${nf(e)} + ${nf(x.est.i / PI.Ti)}) = <b>${nf(x.p.w)} kg/s</b>`, nota: 'A válvula vai de 0 a 12 kg/s. O primeiro termo reage ao erro de agora; a integral soma os erros passados.' }; } },
 };
-
-/* ---------- Calculadora do campo de resposta ---------- aceita 1,2/8*60, 2,827e11*exp(-9064/343), ln, ^ e parênteses */
-function calcular(txt) {
-  const s = txt.replace(/\s+/g, '').replace(/,/g, '.').replace(/[×·]/g, '*').replace(/[÷:]/g, '/').replace(/[−–]/g, '-').toLowerCase(); let i = 0; if (!s) return NaN;
-  const num = () => { const m = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/.exec(s.slice(i)); if (!m) throw 0; i += m[0].length; return +m[0]; };
-  const base = () => {
-    if (s[i] === '(') { i++; const v = soma(); if (s[i++] !== ')') throw 0; return v; }
-    for (const [n, f] of [['exp', Math.exp], ['ln', Math.log]]) if (s.startsWith(n + '(', i)) { i += n.length; return f(base()); }
-    if (s[i] === 'e') { i++; return Math.E; } return num();
-  };
-  const pot = () => { const b = base(); if (s[i] === '^') { i++; return b ** sinal(); } return b; };
-  const sinal = () => { if (s[i] === '-') { i++; return -sinal(); } if (s[i] === '+') { i++; return sinal(); } return pot(); };
-  const prod = () => { let v = sinal(); while (s[i] === '*' || s[i] === '/') v = s[i++] === '*' ? v * sinal() : v / sinal(); return v; };
-  const soma = () => { let v = prod(); while (s[i] === '+' || s[i] === '-') v = s[i++] === '+' ? v + prod() : v - prod(); return v; };
-  try { const v = soma(); return i === s.length && Number.isFinite(v) ? v : NaN; } catch { return NaN; }
-}
 
 /* ---------- Desafios ----------
    gera(rnd): dados; resposta(d); erros(d): [valor de quem errou, explicação]; planta(d, r): o reator com a resposta r;
@@ -107,4 +88,4 @@ function corrigir(D, d, v) {
   const e = D.erros(d).find(([x]) => (typeof x === 'function' ? x(v) : bate(v, x)));
   return { certo: false, msg: [e ? e[1] : v < 0 ? 'O valor tem de ser positivo. Confira o sinal.' : `Seu valor está ${v > c ? 'alto' : 'baixo'}. Confira as unidades e a ordem das contas.`, D.consequencia?.(d, v)].filter(Boolean).join(' ') };
 }
-if (typeof module !== 'undefined') module.exports = { FORMULAS, ONDE, calcular, DESAFIOS, corrigir, aguaPara, ponto, VALE };
+if (typeof module !== 'undefined') module.exports = { nk, FORMULAS, ONDE, calcular, DESAFIOS, corrigir, aguaPara, ponto, VALE };

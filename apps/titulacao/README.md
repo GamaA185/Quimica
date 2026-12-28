@@ -7,7 +7,7 @@ Bancada 3D de titulação ácido-base. Abra a torneira, veja o indicador virar e
 ## O que tem
 
 - **Bancada:** seis amostras (HCl, ácidos acético, fosfórico e cítrico, amônia e carbonato de sódio), seis indicadores, gotas de 0,05 mL ou jato, curva prevista, derivada e as espécies presentes no frasco.
-- **Roteiro:** três paradas para cada amostra, da conta de mols do HCl até os dois degraus do carbonato.
+- **Roteiro:** três paradas para cada amostra, da conta de mols do HCl até os dois degraus do carbonato. Cada parada tem duas partes: a teoria mostra a fórmula com os números da cena, e a prática libera os controles com um objetivo.
 - **Jogo:** a concentração é desconhecida e o pH fica escondido. Escolha o indicador, titule, leia o menisco e faça a conta.
 
 ## Como funciona
@@ -24,7 +24,8 @@ O saldo de cargas só diminui quando o pH sobe, então há uma única raiz, acha
 | :-- | :-- |
 | `js/quimica.js` | constantes, balanço de cargas, equivalências e indicadores |
 | `js/shaders.js` | vidro, líquido e luz em GLSL (WebGL 2) |
-| `js/roteiros.js` | textos das 18 paradas, com os números que os testes conferem |
+| `js/formulas.js` | fórmulas com os números do momento |
+| `js/roteiros.js` | textos e práticas das 18 paradas, com os números que os testes conferem |
 | `js/app.js` | bureta, gráfico, roteiro e jogo |
 | `testes/quimica.test.js` | conferência contra valores conhecidos e contra a equação inversa V(pH) |
 

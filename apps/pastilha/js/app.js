@@ -1,7 +1,5 @@
 {
-const $ = (i) => document.getElementById(i);
-const fmt = (x, d = 2) => x.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
-const parado = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const fmt = (x, d = 2) => numero(x, d);
 const sig = (x, n = 2) => +x.toPrecision(n); // dois algarismos significativos
 const curto = (x) => x.toLocaleString('pt-BR', { maximumSignificantDigits: 3 });
 const pot = (x) => { const e = Math.floor(Math.log10(x) + 1e-9); return `${fmt(x / 10 ** e, 1)}·10${String(e).replace(/./g, (c) => '⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(c)])}`; };
@@ -16,23 +14,9 @@ let phi = 1, sol, cheia, mol = null, ptN = 0, yaw = -0.62, pitch = 0.3, alvoR = 
 const secreto = () => S.tab === 'jogo' && !G.fim;
 
 /* ---------- WebGL ---------- */
-const cv = $('gl'), gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
-let P, D, Pt, flo, lin, ta = [], W = 0, H = 0, ping = 0, buf, tp, sujo = true;
+const cv = $('gl'), cena = criarCena(cv, { montar, perdeu: () => (P = null) }), { gl, prog, tex } = cena;
+let P, D, Pt, ta = [], W = 0, H = 0, ping = 0, buf, tp, sujo = true;
 const TAN = 0.262, DIST = 5.4;
-const QUAD = '#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0,1);}';
-function prog(v, f) {
-  const p = gl.createProgram(), hs = [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].map(([t, s]) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); return h; });
-  gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(hs.map((h) => gl.getShaderInfoLog(h)).join('\n') + gl.getProgramInfoLog(p));
-  const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); } return { p, u };
-}
-function tex(w, h) {
-  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
-  gl.texImage2D(gl.TEXTURE_2D, 0, flo ? (lin ? gl.RGBA32F : gl.RGBA16F) : gl.RGBA8, w, h, 0, gl.RGBA, flo ? (lin ? gl.FLOAT : gl.HALF_FLOAT) : gl.UNSIGNED_BYTE, null);
-  for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, q, gl.LINEAR);
-  for (const q of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, q, gl.CLAMP_TO_EDGE);
-  const b = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, b); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
-  return { t, b, free() { gl.deleteTexture(t); gl.deleteFramebuffer(b); } };
-}
 function alvo(w, h) { if (w === W && h === H) return; ta.forEach((t) => t.free()); ta = [tex(w, h), tex(w, h)]; W = w; H = h; k = 0; }
 // mundo -> pastilha: gira em torno do eixo vertical e depois inclina
 function matriz() { const c = Math.cos(yaw), s = Math.sin(yaw), a = Math.cos(pitch), b = Math.sin(pitch); return [c, 0, s, b * s, a, -b * c, -a * s, b, a * c]; }
@@ -52,33 +36,21 @@ function mostra() {
 }
 
 /* ---------- Laço ---------- */
-let ultimo = 0, rs = 0.75, ss = 1, naTela = true, tempo = 0;
+let ultimo = 0, ss = 1, naTela = true, tempo = 0;
 new IntersectionObserver((e) => (naTela = e[0].isIntersecting)).observe(cv);
-/* Nitidez em movimento: mede de 20 em 20 quadros. Baixa se estiver lento, sobe até o teto que já deu certo.
-   Se baixar três vezes não acelera, quem limita é o navegador (economia de energia): devolve a nitidez. */
-const Q = { n: 0, s: 0, teto: 0.95, antes: 0, inicio: 0, inutil: 0, fixo: false };
-function regula(ms) {
-  if (Q.fixo || ms > 700) return; Q.s += ms; if (++Q.n < 20) return; const m = Q.s / Q.n; Q.n = Q.s = 0;
-  if (m > 30) {
-    if (rs < 0.285) return; // já no mínimo: a placa é que é lenta
-    Q.inutil = Q.antes && m > Q.antes * 0.92 ? Q.inutil + 1 : 0; if (!Q.antes) Q.inicio = rs;
-    if (Q.inutil >= 3) { rs = Q.inicio; Q.fixo = true; return; }
-    Q.teto = rs; Q.antes = m; rs = Math.max(0.28, rs * 0.8);
-  } else { Q.antes = 0; if (m < 21 && rs * 1.1 < Q.teto) rs *= 1.1; }
-}
 function tick(t) {
   requestAnimationFrame(tick); const bruto = t - ultimo, dt = Math.min(bruto, 100) || 16; ultimo = t; if (!P || !naTela) return;
   if (alvoR) { const f = parado ? 1 : 1 - Math.exp(-dt * 0.008); yaw += (alvoR[0] - yaw) * f; pitch += (alvoR[1] - pitch) * f; k = 0; if (Math.abs(alvoR[0] - yaw) + Math.abs(alvoR[1] - pitch) < 0.002) { [yaw, pitch] = alvoR; alvoR = null; } }
-  const vivo = drag || alvoR; if (vivo) regula(bruto);
+  const vivo = drag || alvoR; if (vivo) cena.medir(bruto);
   const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2), w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d));
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; k = 0; ss = Math.min(1, Math.sqrt(2.2e6 / (w * h))); }
   let andou = false; if (S.modo === 1 && mol && !parado) { tempo = Math.min(tempo + dt, 34); for (; tempo > 16; tempo -= 16.6) { mol.passo(); andou = true; } }
-  const N = flo ? 200 : 1; if (vivo || k < N) { const e = vivo ? rs : ss; alvo(Math.max(2, Math.round(w * e)), Math.max(2, Math.round(h * e))); if (!vivo && k > 3 && k < 9 && bruto > 150 && bruto < 3000 && ss > 0.3) { ss *= 0.75; return; } desenhar(vivo || !flo ? 0 : 1); k++; } else if (andou) mostra();
+  const N = cena.flo ? 200 : 1; if (vivo || k < N) { const e = vivo ? cena.rs : ss; alvo(Math.max(2, Math.round(w * e)), Math.max(2, Math.round(h * e))); if (!vivo && k > 3 && k < 9 && bruto > 150 && bruto < 3000 && ss > 0.3) { ss *= 0.75; return; } desenhar(vivo || !cena.flo ? 0 : 1); k++; } else if (andou) mostra();
 }
 
 /* ---------- Cálculo e textos ---------- */
 let espera = 0;
-function calcular() {
+function recalcular() {
   phi = thiele(S.f, S.R, S.k, S.De); sol = resolver(S.f, phi, S.casca); cheia = S.casca < 1 ? resolver(S.f, phi) : sol; sujo = true; k = 0;
   clearTimeout(espera); if (S.modo === 1) { if (mol) espera = setTimeout(moleculas, 140); else moleculas(); }
 }
@@ -104,9 +76,9 @@ function mostrar() {
   for (const t of ['bancada', 'roteiro', 'jogo']) { $('t-' + t).setAttribute('aria-selected', t === S.tab); if (t !== 'bancada') $('p-' + t).hidden = t !== S.tab; }
   $('p-bancada').hidden = $('p-perfil').hidden = $('p-eta').hidden = oc; $('modos').hidden = oc; $('shelf').hidden = jogo; $('gb').hidden = !jogo; $('gok').hidden = G.fim; $('gn').hidden = !G.fim; $('ic').disabled = jogo && G.fim;
   document.querySelectorAll('[data-so=livre]').forEach((e) => (e.hidden = jogo));
-  if (!oc) { perfil(); curvaEta(); }
+  if (!oc) { perfil(); curvaEta(); } R.vivo();
 }
-function atualizar() { calcular(); mostrar(); }
+function atualizar() { recalcular(); mostrar(); }
 
 /* ---------- Gráficos ---------- */
 function perfil() {
@@ -134,21 +106,11 @@ function curvaEta() {
 }
 
 /* ---------- Roteiro: um por forma (textos em roteiros.js) ---------- */
-function topo(id) {
-  const a = document.querySelector('aside'), c = $('stage');
-  if (getComputedStyle(a).overflowY === 'visible') scrollTo(0, $(id).getBoundingClientRect().top + scrollY - c.offsetHeight - 14); // em pé: logo abaixo da cena presa
-  else { a.scrollTop = 0; if (document.documentElement.scrollHeight > innerHeight + 4) scrollTo(0, c.offsetTop); }
-}
-const foco = (e) => { e.tabIndex = -1; e.focus({ preventScroll: true }); };
-const ORDEM = Object.keys(ROTEIROS), R = { f: ORDEM[0], i: 0 };
-function passo(i, f = R.f) {
-  Object.assign(R, { f, i }); const l = ROTEIROS[f], p = l[i], prox = ORDEM[ORDEM.indexOf(f) + 1];
-  $('rc').textContent = `${FORMAS[f].nome}: parada ${i + 1} de ${l.length}`; $('rt').textContent = p.t; $('rx').textContent = p.x; $('rn').textContent = p.n;
-  $('rp').disabled = !i && f === ORDEM[0]; $('rq').textContent = i < l.length - 1 ? 'Próxima' : prox ? `Ir para ${FORMAS[prox].nome.toLowerCase()}` : 'Ir para o jogo';
-  Object.assign(S, { casca: 1, modo: 0 }, p.s, { f }); pose(); atualizar(); topo('p-roteiro');
-}
-$('rp').onclick = () => { const ant = ORDEM[ORDEM.indexOf(R.f) - 1]; if (R.i) passo(R.i - 1); else if (ant) passo(ROTEIROS[ant].length - 1, ant); if ($('rp').disabled) $('rq').focus(); };
-$('rq').onclick = () => { const prox = ORDEM[ORDEM.indexOf(R.f) + 1]; if (R.i < ROTEIROS[R.f].length - 1) passo(R.i + 1); else if (prox) passo(0, prox); else { ir('jogo'); foco($('gt')); } };
+const R = criarRoteiro({
+  grupos: Object.keys(ROTEIROS).map((f) => ({ id: f, nome: FORMAS[f].nome, curto: FORMAS[f].nome.toLowerCase(), paradas: ROTEIROS[f] })),
+  carregar(p, f) { Object.assign(S, { casca: 1, modo: 0 }, p.s, { f }); pose(); atualizar(); },
+  estado: () => ({ ...S, phi, sol, cheia }), fim() { ir('jogo'); foco($('gt')); },
+});
 
 /* ---------- Jogo: a casca mais econômica ---------- */
 const FASES = [
@@ -176,13 +138,12 @@ function pose() { yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); const a = S.mo
 const guardado = {};
 function ir(t) {
   if (t === S.tab) return; guardado[S.tab] = { ...S, fim: G.fim }; const g = guardado[t]; S.tab = t; G.fim = true;
-  if (t === 'roteiro') passo(R.i); else if (t === 'jogo' && !(g && G.r)) rodada(); else { const { fim, ...e } = g; if (t === 'jogo') G.fim = fim; Object.assign(S, e); pose(); atualizar(); }
+  if (t === 'roteiro') R.abrir(R.i); else if (t === 'jogo' && !(g && G.r)) rodada(); else { const { fim, ...e } = g; if (t === 'jogo') G.fim = fim; Object.assign(S, e); pose(); atualizar(); }
 }
-const abas = [...document.querySelectorAll('[role=tab]')];
-abas.forEach((b, i) => { const t = b.id.slice(2); b.setAttribute('aria-controls', 'p-' + t); b.onclick = () => ir(t); b.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const x = abas[(i + d + abas.length) % abas.length]; x.focus(); x.click(); } }; });
+abas(ir);
 const DES = { esfera: '<circle cx="14" cy="14" r="10"/>', cilindro: '<path d="M6 7v14a8 3.4 0 0 0 16 0V7"/><ellipse cx="14" cy="7" rx="8" ry="3.4"/>', lamina: '<path d="M3 13l12-5 10 4-12 5zM3 13v4l10 4v-4M13 21l12-5v-4"/>' };
 $('formas').innerHTML = Object.entries(FORMAS).map(([v, f]) => `<button data-v="${v}"><svg viewBox="0 0 28 28" aria-hidden="true">${DES[v]}</svg>${f.nome}</button>`).join('');
-$('formas').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (S.tab === 'roteiro' && b.dataset.v !== R.f) return passo(0, b.dataset.v); S.f = b.dataset.v; pose(); atualizar(); };
+$('formas').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (S.tab === 'roteiro') return b.dataset.v !== R.f ? R.abrir(0, b.dataset.v) : undefined; S.f = b.dataset.v; pose(); atualizar(); };
 $('modos').onclick = (e) => { const b = e.target.closest('button'); if (!b || +b.dataset.v === S.modo) return; S.modo = +b.dataset.v; mol = null; pose(); atualizar(); };
 for (const [i, c] of [['iR', 'R'], ['ik', 'k'], ['iD', 'De']]) $(i).oninput = (e) => { S[c] = deLog(+e.target.value, FAIXA[c]); const v = e.target.value; atualizar(); e.target.value = v; };
 $('ic').oninput = (e) => { S.casca = +e.target.value / 100; atualizar(); };
@@ -194,17 +155,11 @@ cv.addEventListener('keydown', (e) => { const d = { ArrowLeft: [-0.15, 0], Arrow
 /* ---------- Início ---------- */
 const mq = matchMedia('(prefers-color-scheme:dark)'), tema = () => { dark = +mq.matches; k = 0; }; mq.addEventListener('change', tema); tema();
 const ro = new ResizeObserver(() => { k = 0; if (sol && !secreto()) { perfil(); curvaEta(); } }); ro.observe($('stage')); ro.observe($('perfil'));
-function aviso(txt) { let p = $('fail'); if (!p) { p = document.createElement('p'); p.id = 'fail'; p.className = 'note'; $('stage').append(p); } p.textContent = txt; p.hidden = !txt; }
-function ligar() {
-  try {
-    if (!gl) throw Error('WebGL 2'); flo = !!gl.getExtension('EXT_color_buffer_float'); lin = !!gl.getExtension('OES_texture_float_linear');
-    D = prog(QUAD, SHADERS.tela); Pt = prog(SHADERS.pontosV, SHADERS.pontosF); buf = gl.createBuffer(); tp = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tp); for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, q, gl.NEAREST);
-    P = prog(QUAD, SHADERS.cena); ta = []; W = H = k = 0; sujo = true; aviso('');
-  } catch (e) { console.error(e); P = null; aviso('O 3D precisa de WebGL 2. Ative a aceleração por hardware no navegador. Os gráficos e os números continuam funcionando.'); }
+function montar() {
+  D = prog(QUAD, SHADERS.tela); Pt = prog(SHADERS.pontosV, SHADERS.pontosF); buf = gl.createBuffer(); tp = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tp); for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, q, gl.NEAREST);
+    P = prog(QUAD, SHADERS.cena); ta = []; W = H = k = 0; sujo = true;
 }
-ligar();
-cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); P = null; aviso('A placa de vídeo reiniciou. Voltando…'); });
-cv.addEventListener('webglcontextrestored', ligar);
+cena.ligar();
 atualizar(); requestAnimationFrame(tick);
-self.__lab = { S, G, R, ir, passo, rodada, atualizar, set(d) { Object.assign(S, d); mol = null; pose(); atualizar(); }, get k() { return k; }, get sol() { return sol; }, get mol() { return mol; } };
+self.__lab = { S, G, R, ir, rodada, atualizar, set(d) { Object.assign(S, d); mol = null; pose(); atualizar(); }, get k() { return k; }, get sol() { return sol; }, get mol() { return mol; } };
 }
