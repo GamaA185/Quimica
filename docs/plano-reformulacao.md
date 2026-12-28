@@ -16,7 +16,7 @@ O documento avisa que não abriu as pastas dos apps. Conferido:
 
 | Pedido | Situação |
 | :-- | :-- |
-| Testes automáticos no GitHub | Já existem: 48 blocos de teste. Só rodam na `main` e em pull request |
+| Testes automáticos no GitHub | Já existem: 74 testes. Só rodam na `main` e em pull request |
 | Cálculo separado da interface e do desenho | Já é assim: nenhum arquivo de cálculo toca a página |
 | Aviso sem WebGL 2, perda de contexto, movimento reduzido | Já existem nos quatro |
 | Titulação: ácido fraco, polipróticos, derivada, espécies, amostra desconhecida | Já existem |
