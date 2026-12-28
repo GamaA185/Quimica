@@ -55,6 +55,7 @@ label.r output{font-variant-numeric:tabular-nums;font-weight:700}
 .score{display:flex;justify-content:space-between;align-items:baseline}.score b{font-size:40px;line-height:1;font-variant-numeric:tabular-nums}
 #sits button{white-space:nowrap}
 
+
 .shelf{grid-column:1/-1;border-top:1px solid var(--line);display:flex;background:var(--card);overflow-x:auto}
 .grp{padding:8px 14px 10px;flex:none}
 .grp+.grp{border-left:1px solid var(--line)}
@@ -66,8 +67,23 @@ label.r output{font-variant-numeric:tabular-nums;font-weight:700}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #gl:focus-visible{outline-offset:-3px}
 #p-roteiro,#p-jogo{order:-2}.app[data-tab=jogo] #p-agua{order:-1}
+/* fórmulas: símbolo, conta com os números do momento e legenda */
+.contas{display:flex;flex-direction:column;gap:14px}
+.conta{border-left:3px solid var(--ink);padding:2px 0 2px 12px;display:flex;flex-direction:column;gap:6px;overflow-x:auto}
+.conta .f{font:500 21px/1.35 var(--serif);white-space:nowrap}.conta .n{font-size:16px;line-height:1.5;font-variant-numeric:tabular-nums}.conta .n b{white-space:nowrap}
+.conta dl{margin:0;font-size:14px;line-height:1.4;color:var(--mute);display:grid;grid-template-columns:auto 1fr;gap:1px 8px}.conta dt{font:italic 500 16px/1.3 var(--serif);color:var(--ink)}.conta dd{margin:0}
+.conta small{font-size:14px;line-height:1.4;color:var(--mute)}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.25;margin:0 3px}.fr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 4px 1px}.fr>span:last-child{padding:1px 4px 0}
+sup{font-size:.72em;line-height:0}
+.fichas{display:flex;flex-wrap:wrap;gap:6px}.fichas button{min-height:38px;padding:0 10px;font-size:14px}
+.dados{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 14px;font-size:16px}.dados dt{color:var(--mute)}.dados dd{margin:0;font-variant-numeric:tabular-nums;font-weight:700}
+#p-roteiro .nav{position:sticky;bottom:0;z-index:1;background:var(--bg);padding:10px 0;margin-bottom:-10px}
+.app[data-tab=jogo] #gx{color:var(--ink);font-size:16px}.name p{text-shadow:0 0 4px var(--bg),0 0 4px var(--bg),0 0 8px var(--bg)}
+#cf{display:flex;flex-direction:column;gap:12px}
+.resp{display:block;font-size:15px}.resp span{display:flex;align-items:center;gap:10px;margin-top:4px}.resp input{flex:1;height:48px;padding:0 12px;border:1px solid var(--mute);border-radius:6px;background:var(--card);font-size:18px;font-variant-numeric:tabular-nums}.resp b{white-space:nowrap}
+#cv{min-height:1.5em}.medido{margin:0;padding:10px 12px;border-radius:6px;background:var(--ink);color:var(--bg)}
 /* Em pé: a cena fica presa no topo enquanto o texto rola por baixo */
-@media(max-width:900px) and (orientation:portrait){html{scroll-padding-top:calc(max(50svh,340px) + 8px)}.app{height:auto;grid-template:auto max(50svh,340px) auto auto/minmax(0,1fr)}.stage{position:sticky;top:0;z-index:2;background:var(--bg);min-height:0}.shelf{order:3}aside{order:4;border:0;border-top:1px solid var(--line);overflow:visible}.name{left:16px;top:10px}}
+@media(max-width:900px) and (orientation:portrait){html{scroll-padding-top:calc(max(50svh,340px) + 8px)}html:has(#cr:focus){scroll-padding-top:12px}.app{height:auto;grid-template:auto max(50svh,340px) auto auto/minmax(0,1fr)}.stage{position:sticky;top:0;z-index:2;background:var(--bg);min-height:0}.app:has(#cr:focus) .stage{position:static}.shelf{order:3}aside{order:4;border:0;border-top:1px solid var(--line);overflow:visible}.name{left:16px;top:10px}}
 /* Deitado ou janela baixa: cena e texto lado a lado, e a página rola até a barra de baixo */
 @media(orientation:landscape) and (max-width:900px),(orientation:landscape) and (max-height:560px){.app{height:auto;grid-template:auto max(250px,calc(100svh - 54px)) auto/minmax(0,1fr) minmax(290px,min(42%,384px))}.stage{min-height:0}header{padding:4px 14px}header h1{width:auto;font-size:16px}#gl{touch-action:pan-y}.name h2{font-size:32px}.name{font-size:13px;left:14px;top:6px}.barra{right:8px;bottom:6px}.barra button{padding:0 10px;font-size:14px}.et{font-size:12px;padding:1px 5px}.regua{width:120px}.aviso{right:8px;top:8px;font-size:13px}}
 /* números lado a lado em coluna estreita */

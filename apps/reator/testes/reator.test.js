@@ -1,5 +1,5 @@
 const { test } = require('node:test'), assert = require('node:assert/strict');
-const R = require('../js/reator.js'), { BASE, SITUACOES } = require('../js/roteiros.js');
+const R = require('../js/reator.js'), F = require('../js/formulas.js'), { BASE, SITUACOES } = require('../js/roteiros.js');
 const perto = (a, b, tol, oque) => assert.ok(Math.abs(a - b) <= tol, `${oque}: ${a} em vez de ${b}`);
 const graus = (p) => R.regimes(p).map((r) => r.T - R.ZERO);
 
@@ -45,6 +45,10 @@ for (const [nome, sit] of Object.entries(SITUACOES)) sit.roteiro.forEach((s, i) 
   if (c.t50) perto(t50[0], c.t50, 0.5, 'minutos até 50 °C'); if (c.periodo) perto(t50.at(-1) - t50.at(-2), c.periodo, 0.5, 'período');
   if (c.faixa) { perto(mi, c.faixa[0], 0.4, 'mínimo'); perto(ma, c.faixa[1], 0.4, 'máximo'); }
   if (c.regimes) { const g = graus(p); assert.equal(g.length, c.regimes.length); g.forEach((v, j) => perto(v, c.regimes[j], 0.1, 'regime')); }
+  const ini = new R.Planta(p, s.ini, s.sp ?? null), v = (q, f) => F.FORMULAS[f].conta(q).val;
+  for (const f in c.val || {}) perto(v(ini, f), c.val[f], Math.max(0.006, c.val[f] * 0.002), f); for (const f in c.val0 || {}) perto(v(ini, f), c.val0[f], 0.3, f);
+  if (c.razaoK) perto(R.kT(c.razaoK[0] + R.ZERO) / R.kT(c.razaoK[1] + R.ZERO), c.razaoK[2], 0.5, 'razão de k');
+  if (c.partes) { perto(p.q / 3600 * R.REA.rc * (ini.Tc - p.T0), c.partes[0], 0.6, 'alimentação'); perto(R.troca(p.w) * (ini.Tc - p.Ta), c.partes[1], 0.6, 'camisa'); }
   if (c.outro) perto(graus({ ...p, ...c.outro[0] }).at(-1), c.outro[1], 0.1, 'comparação');
 }));
 test('citações soltas: 35 °C na entrada e 7 minutos sem água abrem o disco', () => {
@@ -52,6 +56,9 @@ test('citações soltas: 35 °C na entrada e 7 minutos sem água abrem o disco',
   const b = new R.Planta(BASE, 'quente'); b.eventos = [[0, { bomba: 0 }], [7, { bomba: 12 }]]; assert.ok(b.passo(30).rompeu);
   const c = new R.Planta(BASE, 'quente'); c.T -= 10; c.passo(60); perto(c.Tc, 28.4, 1, 'quente apaga ao esfriar 10 °C');
   const d = new R.Planta(BASE, [2.36, 43]); d.T -= 10; d.passo(60); perto(d.Tc, 28.4, 1, 'apaga');
+});
+test('parada 7: com menos óxido, o disco não abre sem água', () => {
+  const x = new R.Planta({ ...BASE, C0: 3.3 }, 'quente'); assert.ok(F.FORMULAS.ad.conta(x).val < 100); x.bomba = 0; x.passo(60); assert.ok(!x.rompeu && x.pico > 90);
 });
 test('jogo: dá para passar de 90 em todo turno, e sem água o disco abre', () => {
   for (let i = 0; i < R.TURNOS.length; i++) {
