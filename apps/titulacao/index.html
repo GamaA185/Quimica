@@ -7,13 +7,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="../../icone.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,500;1,500&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="../../comum/base.css?v=2">
-<link rel="stylesheet" href="css/estilo.css?v=2">
+<link rel="stylesheet" href="../../comum/base.css">
+<link rel="stylesheet" href="css/estilo.css">
 </head>
 <body>
 <div class="app">
 <header>
-  <h1>Titulação <a href="../../">Química</a></h1>
+  <h1>Titulação <a href="../../index.html">Química</a></h1>
   <div class="tabs" role="tablist" aria-label="Modo">
     <button role="tab" id="t-bancada" aria-selected="true">Bancada</button>
     <button role="tab" id="t-roteiro" aria-selected="false">Roteiro</button>
@@ -61,14 +61,18 @@
 </aside>
 <nav class="shelf" aria-label="Amostra e indicador"><div class="grp" id="g-am"><span>Amostra</span><div id="ams"></div></div><div class="grp"><span>Indicador</span><div id="inds"></div></div></nav>
 </div>
-<script src="../../comum/tela.js?v=2"></script>
-<script src="../../comum/cena.js?v=2"></script>
-<script src="../../comum/conta.js?v=2"></script>
-<script src="../../comum/roteiro.js?v=2"></script>
-<script src="js/quimica.js?v=2"></script>
-<script src="js/formulas.js?v=2"></script>
-<script src="js/roteiros.js?v=2"></script>
-<script src="js/shaders.js?v=2"></script>
-<script src="js/app.js?v=2"></script>
+<script src="../../comum/tela.js"></script>
+<script src="../../comum/cena.js"></script>
+<script src="../../comum/conta.js"></script>
+<script src="../../comum/roteiro.js"></script>
+<script src="js/quimica.js"></script>
+<script src="js/formulas.js"></script>
+<script src="js/roteiros.js"></script>
+<script src="js/shaders.js"></script>
+<script src="js/app.js"></script>
+<script>
+// sem os outros arquivos da pasta (HTML baixado sozinho ou aberto de dentro do .zip), explica em vez de ficar em branco
+if (typeof criarCena === 'undefined') document.body.innerHTML = '<div style="max-width:560px;margin:60px auto;padding:0 20px;font:18px/1.5 system-ui"><h1>Faltam arquivos</h1><p>Esta página precisa do resto da pasta do projeto. Se ela veio de um .zip, extraia tudo e abra de novo. Ou use a versão do site: <a href="https://gamaa185.github.io/Quimica/">gamaa185.github.io/Quimica</a>.</p></div>';
+</script>
 </body>
 </html>

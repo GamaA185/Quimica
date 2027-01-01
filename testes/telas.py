@@ -60,5 +60,12 @@ with sync_playwright() as p:
         ant = g.evaluate("[gr.textContent,gs.textContent]"); g.evaluate("self._x=document.getElementById('gl').getContext('webgl2').getExtension('WEBGL_lose_context');_x.loseContext()"); g.wait_for_timeout(300); caiu = g.evaluate('!fail.hidden'); g.evaluate('_x.restoreContext()'); g.wait_for_timeout(1200)
         if not caiu or not g.evaluate('fail.hidden') or g.evaluate("[gr.textContent,gs.textContent]") != ant: nota(onde, 'a rodada não voltou')
         g.close()
+    # aberto como arquivo, sem servidor: a página inicial leva a cada laboratório e volta
+    for app in JOGO if not sys.argv[1:] or sys.argv[1:] == [''] else []:
+        g = b.new_page(); g.goto((RAIZ / 'index.html').as_uri(), wait_until='domcontentloaded'); g.click(f'a.abrir[href*="{app}"]'); g.wait_for_timeout(1200)
+        if not g.evaluate("!!self.__lab&&getComputedStyle(document.querySelector('.app')).display!=='block'"): nota(f'{app} como arquivo', 'não abriu')
+        g.click('header h1 a'); g.wait_for_timeout(400)
+        if g.title() != 'Química': nota(f'{app} como arquivo', 'não voltou ao início')
+        g.close()
     b.close()
 print(f'{len(falhas)} falhas'); sys.exit(bool(falhas))

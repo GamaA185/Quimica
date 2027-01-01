@@ -71,6 +71,8 @@ O documento avisa que não abriu as pastas dos apps. Conferido:
 - [x] Os quatro apps migrados; textos dos orbitais em `js/roteiros.js`.
 - Ficou em cada app: giro da cena, porque cada um gira de um jeito.
 
+**Publicação:** etapas 0, 1 e 3 foram para a `main` em 01/01/2027, com o sim do dono do projeto. As etapas 2, 4, 5 e 6 continuam abertas.
+
 ## Etapa 2 — Modelo aberto
 
 Cada laboratório ganha o botão "Modelo", que abre: equações, símbolos com unidade, hipóteses, o que o modelo não representa, método numérico, com o que foi conferido e referências.
